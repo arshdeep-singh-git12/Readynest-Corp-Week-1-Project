@@ -9,6 +9,13 @@
   --heading: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
 
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 8px 20px -8px rgba(15, 23, 42, 0.12);
+  --focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.25);
+
   font: 16px/1.5 var(--sans);
   color: var(--text);
   background: var(--bg);
@@ -54,4 +61,9 @@ p {
 button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
 }

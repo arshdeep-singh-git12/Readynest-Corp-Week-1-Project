@@ -138,6 +138,7 @@
   right: 0;
   z-index: 50;
   width: 300px;
+  max-width: calc(100vw - 2rem);
   padding: 0.9rem;
   background: #ffffff;
   border: 1px solid #e6ebf2;
@@ -236,7 +237,12 @@
 }
 
 .primary-dark-btn {
-  padding: 0.6rem 1.05rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 38px;
+  padding: 0.5rem 1rem;
   font: inherit;
   font-size: 0.84rem;
   font-weight: 600;
