@@ -1,0 +1,74 @@
+.ws-brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  max-width: 100%;
+}
+
+.ws-brand-logo__icon {
+  display: block;
+  width: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.ws-brand-logo__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.ws-brand-logo__name {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.ws-brand-logo__work {
+  color: #0f172a;
+}
+
+.ws-brand-logo__sphere {
+  color: #0284c7;
+}
+
+.ws-brand-logo__tagline {
+  margin-top: 0.15rem;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.ws-brand-logo--sm .ws-brand-logo__icon {
+  height: 32px;
+}
+.ws-brand-logo--sm .ws-brand-logo__name {
+  font-size: 1.05rem;
+}
+
+.ws-brand-logo--md .ws-brand-logo__icon {
+  height: 40px;
+}
+.ws-brand-logo--md .ws-brand-logo__name {
+  font-size: 1.25rem;
+}
+
+.ws-brand-logo--lg .ws-brand-logo__icon {
+  height: 48px;
+}
+.ws-brand-logo--lg .ws-brand-logo__name {
+  font-size: 1.45rem;
+}
+
+[data-theme="dark"] .ws-brand-logo__work {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .ws-brand-logo__sphere {
+  color: #38bdf8;
+}
+
+[data-theme="dark"] .ws-brand-logo__tagline {
+  color: #94a3b8;
+}
