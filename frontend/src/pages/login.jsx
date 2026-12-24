@@ -34,7 +34,13 @@ const ROLE_SUMMARIES = {
   },
 };
 
-export default function Login({ onLogin }) {
+export default function Login({
+  onLogin,
+  onGoRegister,
+  onGoHome,
+  theme: controlledTheme,
+  onToggleTheme,
+}) {
   const [form, setForm] = useState({
     email: "",
     password: "",
@@ -44,7 +50,16 @@ export default function Login({ onLogin }) {
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState("");
-  const [theme, setTheme] = useState("light");
+  const [localTheme, setLocalTheme] = useState("light");
+
+  const theme = controlledTheme ?? localTheme;
+  const handleThemeToggle = () => {
+    if (onToggleTheme) {
+      onToggleTheme();
+    } else {
+      setLocalTheme((t) => (t === "light" ? "dark" : "light"));
+    }
+  };
 
   const roleSummary = ROLE_SUMMARIES[form.role];
   const isDark = theme === "dark";
@@ -101,14 +116,29 @@ export default function Login({ onLogin }) {
 
   return (
     <main className="login-page" data-theme={theme}>
+      {onGoHome && (
+        <button type="button" className="back-home-btn" onClick={onGoHome}>
+          ← Home
+        </button>
+      )}
+
       <button
         type="button"
         className="theme-toggle"
-        onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+        onClick={handleThemeToggle}
         aria-pressed={isDark}
         aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
       >
-        <span aria-hidden="true">{isDark ? "☀️" : "🌙"}</span>
+        {isDark ? (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+        ) : (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        )}
       </button>
 
       <div className="bento-shell">
@@ -300,6 +330,19 @@ export default function Login({ onLogin }) {
             >
               Fill demo credentials ({form.role})
             </button>
+
+            {onGoRegister && (
+              <p className="auth-switch">
+                New to WorkSphere?{" "}
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={onGoRegister}
+                >
+                  Create an account
+                </button>
+              </p>
+            )}
           </form>
         </section>
       </div>

@@ -1,0 +1,252 @@
+.task-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 1rem;
+  background: #ffffff;
+  border: 1px solid #e6ebf2;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.task-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px -8px rgba(15, 23, 42, 0.1);
+  border-color: #cbd5e1;
+}
+
+.task-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.task-category {
+  padding: 0.18rem 0.55rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border-radius: 6px;
+}
+
+.cat-design {
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+
+.cat-product {
+  color: #b45309;
+  background: #fef3c7;
+}
+
+.cat-documentation {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.cat-research {
+  color: #0369a1;
+  background: #e0f2fe;
+}
+
+.cat-engineering {
+  color: #4338ca;
+  background: #eef2ff;
+}
+
+.task-id {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.task-title {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.35;
+}
+
+.task-desc {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #64748b;
+}
+
+.task-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.task-assignee {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.task-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #334155;
+  background: #e2e8f0;
+}
+
+.task-priority {
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.prio-high {
+  color: #b42318;
+}
+
+.prio-medium {
+  color: #b45309;
+}
+
+.prio-low {
+  color: #0284c7;
+}
+
+.prio-done {
+  color: #15803d;
+}
+
+.task-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid #f1f5f9;
+}
+
+.complete-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #475569;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.complete-toggle:hover {
+  color: #0f172a;
+}
+
+.complete-toggle.is-done {
+  color: #15803d;
+}
+
+.check-circle {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid #cbd5e1;
+  font-size: 0.65rem;
+  line-height: 1;
+}
+
+.complete-toggle.is-done .check-circle {
+  border-color: #15803d;
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.task-status-mini {
+  padding: 0.2rem 0.45rem;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #475569;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* Dark theme */
+[data-theme="dark"] .task-card {
+  background: #111827;
+  border-color: #1f2937;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .task-card:hover {
+  border-color: #374151;
+}
+
+[data-theme="dark"] .task-title {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .task-desc,
+[data-theme="dark"] .task-meta,
+[data-theme="dark"] .complete-toggle {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .complete-toggle:hover {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .task-avatar {
+  color: #e2e8f0;
+  background: #1f2937;
+}
+
+[data-theme="dark"] .task-footer {
+  border-top-color: #1f2937;
+}
+
+[data-theme="dark"] .task-status-mini {
+  color: #cbd5e1;
+  background: #1f2937;
+  border-color: #374151;
+}
+
+[data-theme="dark"] .cat-design {
+  color: #93c5fd;
+  background: rgba(37, 99, 235, 0.2);
+}
+
+[data-theme="dark"] .cat-product {
+  color: #fcd34d;
+  background: rgba(180, 83, 9, 0.22);
+}
+
+[data-theme="dark"] .cat-documentation {
+  color: #86efac;
+  background: rgba(21, 128, 61, 0.22);
+}
+
+[data-theme="dark"] .cat-research {
+  color: #7dd3fc;
+  background: rgba(3, 105, 161, 0.22);
+}
+
+[data-theme="dark"] .cat-engineering {
+  color: #a5b4fc;
+  background: rgba(67, 56, 202, 0.24);
+}

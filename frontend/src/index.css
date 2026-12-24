@@ -5,8 +5,8 @@
   --border: #e2e8f0;
   --accent: #0d9488;
 
-  --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
-  --heading: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --heading: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
 
   font: 16px/1.5 var(--sans);

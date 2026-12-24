@@ -1,0 +1,504 @@
+import { useState } from "react";
+import Sidebar from "../components/sidebar";
+import KanbanBoard from "../components/kanbanBoard";
+import TaskDetails from "../components/TaskDetails";
+import SubmitWorkModal from "../components/SubmitWorkModal";
+import ProfileSettings from "../components/ProfileSettings";
+import {
+  EmployeeMyTasks,
+  EmployeeSubmissionHistory,
+  EmployeeTeam,
+} from "../components/EmployeeViews";
+import {
+  ManagerPendingReviews,
+  ManagerReviewDetail,
+  ManagerReviewHistory,
+} from "../components/ManagerViews";
+import ManagerTeam from "../components/ManagerTeam";
+import {
+  CreateTaskModal,
+  ManagerProjectsView,
+  ManagerReportsView,
+} from "../components/ManagerProjectsReports";
+import {
+  AdminProjectsView,
+  AdminReportsView,
+  AdminTeamsView,
+  AdminUsersView,
+} from "../components/AdminViews";
+import { ROLE_CONFIG, TASK_STATUS } from "../data/tasks";
+import "./dashboard.css";
+
+export default function Dashboard({
+  user,
+  tasks,
+  employees,
+  users,
+  teams,
+  projects,
+  activities,
+  onUpdateProfile,
+  onStartWork,
+  onCreateTask,
+  onSubmitWork,
+  onOpenReview,
+  onApproveTask,
+  onRequestChanges,
+  onAddTeamMember,
+  onRemoveTeamMember,
+  onAddUser,
+  onUpdateUser,
+  onToggleUserStatus,
+  onCreateTeam,
+  onUpdateTeam,
+  onSaveProject,
+  onLogout,
+  theme,
+  onToggleTheme,
+}) {
+  const roleConfig = ROLE_CONFIG[user.role] || ROLE_CONFIG.Employee;
+  const [activeNav, setActiveNav] = useState(roleConfig.navItems[0].label);
+  const [activeProject, setActiveProject] = useState("ALL");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [notice, setNotice] = useState("");
+  const [showNotifications, setShowNotifications] = useState(false);
+
+  const [selectedTaskId, setSelectedTaskId] = useState(null);
+  const [submitModalTaskId, setSubmitModalTaskId] = useState(null);
+  const [reviewTaskId, setReviewTaskId] = useState(null);
+  const [showCreateTaskModal, setShowCreateTaskModal] = useState(false);
+
+  const isDark = theme === "dark";
+  const initials = (user.name || user.email || "WS")
+    .slice(0, 2)
+    .toUpperCase();
+
+  const pendingReviewsCount = tasks.filter(
+    (t) =>
+      t.status === TASK_STATUS.SUBMITTED || t.status === TASK_STATUS.IN_REVIEW
+  ).length;
+
+  const roleTasks =
+    user.role === "Employee" ? tasks.filter((t) => t.mine) : tasks;
+
+  const projectTasks =
+    activeProject === "ALL"
+      ? roleTasks
+      : roleTasks.filter((t) => t.project === activeProject);
+
+  const visibleTasks = search.trim()
+    ? projectTasks.filter(
+        (t) =>
+          t.title.toLowerCase().includes(search.toLowerCase()) ||
+          t.project.toLowerCase().includes(search.toLowerCase()) ||
+          t.assignee.toLowerCase().includes(search.toLowerCase())
+      )
+    : projectTasks;
+
+  const selectedTask = tasks.find((t) => t.id === selectedTaskId) || null;
+  const submitModalTask =
+    tasks.find((t) => t.id === submitModalTaskId) || null;
+  const reviewTask = tasks.find((t) => t.id === reviewTaskId) || null;
+
+  const handleNavChange = (label) => {
+    setActiveNav(label);
+    setSelectedTaskId(null);
+    setReviewTaskId(null);
+    setShowNotifications(false);
+  };
+
+  const handleEmployeeSubmit = (taskId, payload) => {
+    onSubmitWork(taskId, payload);
+    setSubmitModalTaskId(null);
+    setNotice("Work submitted for review! Status updated to Submitted.");
+  };
+
+  const handleManagerViewSubmission = (taskId) => {
+    onOpenReview(taskId);
+    setReviewTaskId(taskId);
+  };
+
+  const handleManagerApprove = (taskId, feedback) => {
+    onApproveTask(taskId, feedback);
+    setReviewTaskId(null);
+    setNotice("Submission approved! Task status updated to Completed.");
+  };
+
+  const handleManagerRequestChanges = (taskId, feedback) => {
+    onRequestChanges(taskId, feedback);
+    setReviewTaskId(null);
+    setNotice("Changes requested. Feedback is now visible to the Employee.");
+  };
+
+  const computedStats =
+    user.role === "Admin"
+      ? [
+          { label: "Total Users", value: String(users.length), accent: "blue" },
+          { label: "Total Projects", value: String(projects.length), accent: "teal" },
+          { label: "Teams", value: String(teams.length), accent: "slate" },
+          { label: "Total Tasks", value: String(tasks.length), accent: "emerald" },
+        ]
+      : user.role === "Manager"
+      ? [
+          { label: "Active Projects", value: String(projects.length), accent: "blue" },
+          { label: "Total Tasks", value: String(tasks.length), accent: "slate" },
+          { label: "Pending Reviews", value: String(pendingReviewsCount), accent: "teal" },
+          {
+            label: "Completed",
+            value: String(
+              tasks.filter((t) => t.status === TASK_STATUS.COMPLETED).length
+            ),
+            accent: "emerald",
+          },
+        ]
+      : [
+          { label: "My Tasks", value: String(roleTasks.length), accent: "blue" },
+          {
+            label: "In Progress",
+            value: String(
+              roleTasks.filter((t) => t.status === TASK_STATUS.IN_PROGRESS).length
+            ),
+            accent: "teal",
+          },
+          {
+            label: "Submitted",
+            value: String(
+              roleTasks.filter(
+                (t) =>
+                  t.status === TASK_STATUS.SUBMITTED ||
+                  t.status === TASK_STATUS.IN_REVIEW
+              ).length
+            ),
+            accent: "slate",
+          },
+          {
+            label: "Completed",
+            value: String(
+              roleTasks.filter((t) => t.status === TASK_STATUS.COMPLETED).length
+            ),
+            accent: "emerald",
+          },
+        ];
+
+  const handleTopAction = () => {
+    if (user.role === "Admin") {
+      handleNavChange("Users & Roles");
+    } else if (user.role === "Manager") {
+      setShowCreateTaskModal(true);
+    }
+  };
+
+  return (
+    <div className="dashboard-shell" data-theme={theme}>
+      <Sidebar
+        navItems={roleConfig.navItems}
+        activeNav={activeNav}
+        onSelectNav={handleNavChange}
+        projects={projects}
+        activeProject={activeProject}
+        onSelectProject={(projName) => {
+          setActiveProject(projName);
+          setSelectedTaskId(null);
+          setReviewTaskId(null);
+        }}
+        user={user}
+        pendingCount={pendingReviewsCount}
+        onLogout={onLogout}
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+      />
+
+      <div className="dashboard-main">
+        <header className="dashboard-topbar">
+          <div className="topbar-left">
+            <button
+              type="button"
+              className="menu-btn"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open navigation menu"
+            >
+              ☰
+            </button>
+
+            <div className="search-wrap">
+              <span className="search-icon" aria-hidden="true">
+                ⌕
+              </span>
+              <input
+                type="search"
+                className="workspace-search"
+                placeholder="Search your workspace..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                aria-label="Search workspace tasks"
+              />
+            </div>
+          </div>
+
+          <div className="topbar-right" style={{ position: "relative" }}>
+            <button
+              type="button"
+              className="icon-circle-btn"
+              onClick={() => setShowNotifications((s) => !s)}
+              aria-expanded={showNotifications}
+              aria-label="Notifications"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+            </button>
+
+            {showNotifications && (
+              <div className="notif-popover" role="region" aria-label="Notifications">
+                <div className="notif-head">
+                  <strong>Recent Notifications</strong>
+                  <button
+                    type="button"
+                    className="dash-notice-close"
+                    onClick={() => setShowNotifications(false)}
+                  >
+                    ✕
+                  </button>
+                </div>
+                <ul className="notif-list">
+                  {activities.slice(0, 4).map((act) => (
+                    <li key={act.id}>
+                      <strong>{act.actor}</strong> · {act.target}
+                      <span>{act.detail}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="icon-circle-btn"
+              onClick={onToggleTheme}
+              aria-pressed={isDark}
+              aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+            >
+              {isDark ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                </svg>
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+              )}
+            </button>
+
+            <button
+              type="button"
+              className="topbar-avatar"
+              title={`${user.email} · Profile & Settings`}
+              onClick={() => handleNavChange("Profile & Settings")}
+              style={{ border: 0, cursor: "pointer" }}
+            >
+              {initials}
+            </button>
+          </div>
+        </header>
+
+        <main className="dashboard-content">
+          <div className="workspace-header">
+            <div>
+              <span className="workspace-breadcrumb">
+                {user.role} Portal / {activeNav}
+                {activeProject !== "ALL" ? ` / ${activeProject}` : ""}
+              </span>
+              <h1 className="page-title">{activeNav}</h1>
+              <p className="page-subtitle">{roleConfig.subtitle}</p>
+            </div>
+
+            {roleConfig.actionLabel && activeNav === "Overview" && (
+              <button
+                type="button"
+                className="primary-dark-btn"
+                onClick={handleTopAction}
+              >
+                {roleConfig.actionLabel}
+              </button>
+            )}
+          </div>
+
+          {notice && (
+            <div className="dash-notice" role="status">
+              <span>{notice}</span>
+              <button
+                type="button"
+                className="dash-notice-close"
+                onClick={() => setNotice("")}
+                aria-label="Dismiss notice"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
+          {activeNav === "Profile & Settings" ? (
+            <ProfileSettings
+              user={user}
+              theme={theme}
+              onToggleTheme={onToggleTheme}
+              onUpdateProfile={onUpdateProfile}
+            />
+          ) : user.role === "Admin" && activeNav === "Users & Roles" ? (
+            <AdminUsersView
+              users={users}
+              onAddUser={(data) => {
+                onAddUser(data);
+                setNotice("User created successfully.");
+              }}
+              onUpdateUser={(id, updates) => {
+                onUpdateUser(id, updates);
+                setNotice("User updated.");
+              }}
+              onToggleUserStatus={onToggleUserStatus}
+            />
+          ) : user.role === "Admin" && activeNav === "Teams" ? (
+            <AdminTeamsView
+              teams={teams}
+              users={users}
+              onCreateTeam={(data) => {
+                onCreateTeam(data);
+                setNotice("Team created.");
+              }}
+              onUpdateTeam={onUpdateTeam}
+            />
+          ) : user.role === "Admin" && activeNav === "All Projects" ? (
+            <AdminProjectsView
+              projects={projects}
+              teams={teams}
+              tasks={tasks}
+              onSaveProject={(id, data) => {
+                onSaveProject(id, data);
+                setNotice(id ? "Project updated." : "Project created.");
+              }}
+            />
+          ) : user.role === "Admin" && activeNav === "Reports" ? (
+            <AdminReportsView tasks={tasks} activities={activities} />
+          ) : user.role === "Employee" && selectedTask ? (
+            <TaskDetails
+              task={selectedTask}
+              onBack={() => setSelectedTaskId(null)}
+              onStartWork={(id) => {
+                onStartWork(id);
+                setNotice("Task moved to In Progress.");
+              }}
+              onOpenSubmitModal={() => setSubmitModalTaskId(selectedTask.id)}
+            />
+          ) : user.role === "Employee" && activeNav === "My Tasks" ? (
+            <EmployeeMyTasks
+              tasks={visibleTasks}
+              onSelectTask={setSelectedTaskId}
+            />
+          ) : user.role === "Employee" &&
+            activeNav === "Submission History" ? (
+            <EmployeeSubmissionHistory
+              tasks={visibleTasks}
+              onSelectTask={setSelectedTaskId}
+            />
+          ) : user.role === "Employee" && activeNav === "Team" ? (
+            <EmployeeTeam employees={employees} />
+          ) : user.role === "Manager" && reviewTask ? (
+            <ManagerReviewDetail
+              task={reviewTask}
+              onBack={() => setReviewTaskId(null)}
+              onApprove={handleManagerApprove}
+              onRequestChanges={handleManagerRequestChanges}
+            />
+          ) : user.role === "Manager" && activeNav === "Projects" ? (
+            <ManagerProjectsView
+              projects={projects}
+              teams={teams}
+              tasks={tasks}
+              onSaveProject={(id, data) => {
+                onSaveProject(id, data);
+                setNotice(id ? "Project updated." : "Project created.");
+              }}
+              onOpenCreateTask={() => setShowCreateTaskModal(true)}
+            />
+          ) : user.role === "Manager" && activeNav === "Pending Reviews" ? (
+            <ManagerPendingReviews
+              tasks={visibleTasks}
+              onViewSubmission={handleManagerViewSubmission}
+            />
+          ) : user.role === "Manager" && activeNav === "Review History" ? (
+            <ManagerReviewHistory tasks={visibleTasks} />
+          ) : user.role === "Manager" && activeNav === "Team" ? (
+            <ManagerTeam
+              employees={employees}
+              tasks={tasks}
+              activities={activities}
+              onAddMember={(id) => {
+                onAddTeamMember(id);
+                setNotice("Employee added to your team.");
+              }}
+              onRemoveMember={(id) => {
+                onRemoveTeamMember(id);
+                setNotice("Employee removed from your team (account preserved).");
+              }}
+            />
+          ) : user.role === "Manager" && activeNav === "Reports" ? (
+            <ManagerReportsView tasks={tasks} employees={employees} />
+          ) : (
+            <>
+              <section className="stats-grid" aria-label="Workspace summary">
+                {computedStats.map((stat) => (
+                  <div
+                    key={stat.label}
+                    className={`dash-stat-card card-accent-${stat.accent}`}
+                  >
+                    <span className="dash-stat-label">{stat.label}</span>
+                    <strong className={`dash-stat-value accent-${stat.accent}`}>
+                      {stat.value}
+                    </strong>
+                  </div>
+                ))}
+              </section>
+
+              {user.role === "Admin" && (
+                <AdminReportsView tasks={tasks} activities={activities} />
+              )}
+
+              {user.role === "Employee" ? (
+                <EmployeeMyTasks
+                  tasks={visibleTasks}
+                  onSelectTask={setSelectedTaskId}
+                />
+              ) : (
+                <KanbanBoard tasks={visibleTasks} />
+              )}
+            </>
+          )}
+        </main>
+      </div>
+
+      {submitModalTask && (
+        <SubmitWorkModal
+          task={submitModalTask}
+          onSubmit={handleEmployeeSubmit}
+          onClose={() => setSubmitModalTaskId(null)}
+        />
+      )}
+
+      {showCreateTaskModal && (
+        <CreateTaskModal
+          projects={projects}
+          employees={employees}
+          onClose={() => setShowCreateTaskModal(false)}
+          onCreate={(data) => {
+            onCreateTask(data);
+            setShowCreateTaskModal(false);
+            setNotice(`Task assigned to ${data.assignee}.`);
+          }}
+        />
+      )}
+    </div>
+  );
+}

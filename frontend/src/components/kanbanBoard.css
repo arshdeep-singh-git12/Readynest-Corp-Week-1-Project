@@ -1,0 +1,117 @@
+.kanban-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.kanban-board-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(215px, 1fr));
+  gap: 0.85rem;
+  align-items: start;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+}
+
+.kanban-column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.95rem;
+  background: #f8fafc;
+  border: 1px solid #e6ebf2;
+  border-radius: 14px;
+  min-width: 0;
+}
+
+.kanban-col-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding-bottom: 0.35rem;
+}
+
+.kanban-col-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.kanban-col-title h3 {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.col-subcount {
+  font-size: 0.74rem;
+  color: #64748b;
+  padding-left: 0.9rem;
+}
+
+.col-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.col-dot--todo {
+  background: #eab308;
+}
+
+.col-dot--progress {
+  background: #2563eb;
+}
+
+.col-dot--submitted {
+  background: #6d28d9;
+}
+
+.col-dot--review {
+  background: #0284c7;
+}
+
+.col-dot--done {
+  background: #16a34a;
+}
+
+.kanban-col-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.kanban-empty {
+  margin: 0;
+  padding: 1.25rem 0.75rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #94a3b8;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+}
+
+[data-theme="dark"] .kanban-column {
+  background: #0f172a;
+  border-color: #1e293b;
+}
+
+[data-theme="dark"] .kanban-col-title h3 {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .col-subcount {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .kanban-empty {
+  border-color: #334155;
+}
+
+@media (max-width: 960px) {
+  .kanban-board {
+    grid-template-columns: 1fr;
+  }
+}

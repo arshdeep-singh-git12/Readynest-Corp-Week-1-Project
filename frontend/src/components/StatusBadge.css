@@ -1,0 +1,90 @@
+.ws-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.ws-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.tone-todo {
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+}
+
+.tone-progress {
+  color: #1d4ed8;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+}
+
+.tone-submitted {
+  color: #6d28d9;
+  background: #f5f3ff;
+  border: 1px solid #ddd6fe;
+}
+
+.tone-review {
+  color: #0369a1;
+  background: #e0f2fe;
+  border: 1px solid #bae6fd;
+}
+
+.tone-approved {
+  color: #15803d;
+  background: #dcfce7;
+  border: 1px solid #bbf7d0;
+}
+
+.tone-changes {
+  color: #b42318;
+  background: #fef3f2;
+  border: 1px solid #fecdca;
+}
+
+[data-theme="dark"] .tone-todo {
+  color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.16);
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+[data-theme="dark"] .tone-progress {
+  color: #93c5fd;
+  background: rgba(37, 99, 235, 0.2);
+  border-color: rgba(147, 197, 253, 0.28);
+}
+
+[data-theme="dark"] .tone-submitted {
+  color: #c4b5fd;
+  background: rgba(109, 40, 217, 0.22);
+  border-color: rgba(196, 181, 253, 0.28);
+}
+
+[data-theme="dark"] .tone-review {
+  color: #7dd3fc;
+  background: rgba(3, 105, 161, 0.22);
+  border-color: rgba(125, 211, 252, 0.28);
+}
+
+[data-theme="dark"] .tone-approved {
+  color: #86efac;
+  background: rgba(21, 128, 61, 0.22);
+  border-color: rgba(134, 239, 172, 0.28);
+}
+
+[data-theme="dark"] .tone-changes {
+  color: #fda29b;
+  background: rgba(180, 35, 24, 0.22);
+  border-color: rgba(253, 162, 155, 0.28);
+}
+
