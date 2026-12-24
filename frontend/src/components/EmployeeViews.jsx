@@ -224,13 +224,14 @@ export function EmployeeSubmissionHistory({ tasks, onSelectTask }) {
   );
 }
 
-export function EmployeeTeam({ employees, user }) {
+export function EmployeeTeam({ employees, user, users = [] }) {
   const [search, setSearch] = useState("");
   const currentEmp = employees.find(
     (e) =>
       e.id === user?.id ||
       e.email?.toLowerCase() === user?.email?.toLowerCase()
   );
+  const managerUser = users.find((u) => u.id === currentEmp?.managerId);
   const teamMembers = currentEmp?.managerId
     ? employees.filter((e) => e.managerId === currentEmp.managerId)
     : employees.filter((e) => e.managerId);
@@ -251,7 +252,8 @@ export function EmployeeTeam({ employees, user }) {
       <div className="ws-pill-toolbar">
         <div className="ws-pill-group">
           <span className="ws-pill-label">
-            Team Members ({teamMembers.length}) · Manager: Priya Sharma
+            Team Members ({teamMembers.length})
+            {managerUser ? ` · Manager: ${managerUser.name}` : ""}
           </span>
         </div>
         <input

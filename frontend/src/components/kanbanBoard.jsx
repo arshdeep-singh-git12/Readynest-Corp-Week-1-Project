@@ -35,7 +35,7 @@ const COLUMNS = [
   },
 ];
 
-export default function KanbanBoard({ tasks }) {
+export default function KanbanBoard({ tasks, onTaskClick }) {
   return (
     <section className="kanban-board-5" aria-label="Kanban task board">
       {COLUMNS.map((col) => {
@@ -59,7 +59,13 @@ export default function KanbanBoard({ tasks }) {
               {items.length === 0 ? (
                 <p className="kanban-empty">No tasks</p>
               ) : (
-                items.map((task) => <Taskcard key={task.id} task={task} />)
+                items.map((task) => (
+                  <Taskcard
+                    key={task.id}
+                    task={task}
+                    onClick={onTaskClick}
+                  />
+                ))
               )}
             </div>
           </div>

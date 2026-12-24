@@ -16,6 +16,7 @@ import {
 import {
   authenticateDemoUser,
   canTransitionTask,
+  registerDemoUser,
 } from "./services/authService";
 
 const STORAGE_KEYS = {
@@ -31,7 +32,17 @@ const STORAGE_KEYS = {
 function loadStored(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(fallback)) {
+      return Array.isArray(parsed) ? parsed : fallback;
+    }
+    if (key === STORAGE_KEYS.session) {
+      return parsed && typeof parsed === "object" && parsed.id && parsed.role
+        ? parsed
+        : fallback;
+    }
+    return parsed ?? fallback;
   } catch {
     return fallback;
   }
@@ -121,6 +132,8 @@ export default function App() {
   };
 
   const handleRegister = ({ name, email, role }) => {
+    const check = registerDemoUser({ name, email, role }, users);
+    if (!check.ok) return check;
     const id = `USR-${Date.now()}`;
     const newUser = {
       id,
@@ -151,6 +164,7 @@ export default function App() {
     }
     setUser({ id, name, email, role });
     setView("dashboard");
+    return { ok: true };
   };
 
   const handleLogout = () => {

@@ -16,6 +16,15 @@
   border-color: #cbd5e1;
 }
 
+.task-card--clickable {
+  cursor: pointer;
+}
+
+.task-overdue-text {
+  color: #b42318;
+  font-weight: 600;
+}
+
 .task-card-top {
   display: flex;
   align-items: center;

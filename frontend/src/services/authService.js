@@ -69,6 +69,23 @@ export function authenticateDemoUser(email, password, users = []) {
   };
 }
 
+export function registerDemoUser({ email }, users = []) {
+  const normalized = email.trim().toLowerCase();
+  const existsInUsers = users.some(
+    (u) => u.email.toLowerCase() === normalized
+  );
+  const existsInDemo = Object.values(DEMO_ACCOUNTS).some(
+    (acc) => acc.email.toLowerCase() === normalized
+  );
+  if (existsInUsers || existsInDemo) {
+    return {
+      ok: false,
+      error: "An account with this email already exists. Please sign in.",
+    };
+  }
+  return { ok: true };
+}
+
 const TRANSITION_RULES = {
   [TASK_STATUS.TODO]: {
     next: [TASK_STATUS.IN_PROGRESS],

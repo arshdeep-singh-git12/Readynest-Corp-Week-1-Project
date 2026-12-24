@@ -4,6 +4,7 @@ import KanbanBoard from "../components/kanbanBoard";
 import TaskDetails from "../components/TaskDetails";
 import SubmitWorkModal from "../components/SubmitWorkModal";
 import ProfileSettings from "../components/ProfileSettings";
+import Toast from "../components/Toast";
 import {
   EmployeeMyTasks,
   EmployeeSubmissionHistory,
@@ -61,8 +62,12 @@ export default function Dashboard({
   const [activeProject, setActiveProject] = useState("ALL");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [notice, setNotice] = useState("");
+  const [toast, setToast] = useState(null);
   const [showNotifications, setShowNotifications] = useState(false);
+
+  const notify = (message, type = "success") => {
+    setToast({ message, type });
+  };
 
   const [selectedTaskId, setSelectedTaskId] = useState(null);
   const [submitModalTaskId, setSubmitModalTaskId] = useState(null);
@@ -136,7 +141,7 @@ export default function Dashboard({
   const handleEmployeeSubmit = (taskId, payload) => {
     onSubmitWork(taskId, payload);
     setSubmitModalTaskId(null);
-    setNotice("Work submitted for review! Status updated to Submitted.");
+    notify("Work submitted for review! Status updated to Submitted.");
   };
 
   const handleManagerViewSubmission = (taskId) => {
@@ -147,13 +152,13 @@ export default function Dashboard({
   const handleManagerApprove = (taskId, feedback) => {
     onApproveTask(taskId, feedback);
     setReviewTaskId(null);
-    setNotice("Submission approved! Task status updated to Completed.");
+    notify("Submission approved! Task status updated to Completed.");
   };
 
   const handleManagerRequestChanges = (taskId, feedback) => {
     onRequestChanges(taskId, feedback);
     setReviewTaskId(null);
-    setNotice("Changes requested. Feedback is now visible to the Employee.");
+    notify("Changes requested. Feedback is now visible to the Employee.", "info");
   };
 
   const computedStats =
@@ -351,39 +356,31 @@ export default function Dashboard({
             )}
           </div>
 
-          {notice && (
-            <div className="dash-notice" role="status">
-              <span>{notice}</span>
-              <button
-                type="button"
-                className="dash-notice-close"
-                onClick={() => setNotice("")}
-                aria-label="Dismiss notice"
-              >
-                ✕
-              </button>
-            </div>
-          )}
-
           {activeNav === "Profile & Settings" ? (
             <ProfileSettings
               user={user}
               theme={theme}
               onToggleTheme={onToggleTheme}
-              onUpdateProfile={onUpdateProfile}
+              onUpdateProfile={(updates) => {
+                onUpdateProfile(updates);
+                notify("Profile updated.");
+              }}
             />
           ) : user.role === "Admin" && activeNav === "Users & Roles" ? (
             <AdminUsersView
               users={users}
               onAddUser={(data) => {
                 onAddUser(data);
-                setNotice("User created successfully.");
+                notify("User created successfully.");
               }}
               onUpdateUser={(id, updates) => {
                 onUpdateUser(id, updates);
-                setNotice("User updated.");
+                notify("User updated.");
               }}
-              onToggleUserStatus={onToggleUserStatus}
+              onToggleUserStatus={(id) => {
+                onToggleUserStatus(id);
+                notify("User status updated.", "info");
+              }}
             />
           ) : user.role === "Admin" && activeNav === "Teams" ? (
             <AdminTeamsView
@@ -391,9 +388,12 @@ export default function Dashboard({
               users={users}
               onCreateTeam={(data) => {
                 onCreateTeam(data);
-                setNotice("Team created.");
+                notify("Team created.");
               }}
-              onUpdateTeam={onUpdateTeam}
+              onUpdateTeam={(id, updates) => {
+                onUpdateTeam(id, updates);
+                notify("Team updated.", "info");
+              }}
             />
           ) : user.role === "Admin" && activeNav === "All Projects" ? (
             <AdminProjectsView
@@ -402,7 +402,7 @@ export default function Dashboard({
               tasks={tasks}
               onSaveProject={(id, data) => {
                 onSaveProject(id, data);
-                setNotice(id ? "Project updated." : "Project created.");
+                notify(id ? "Project updated." : "Project created.");
               }}
             />
           ) : user.role === "Admin" && activeNav === "Reports" ? (
@@ -413,7 +413,7 @@ export default function Dashboard({
               onBack={() => setSelectedTaskId(null)}
               onStartWork={(id) => {
                 onStartWork(id);
-                setNotice("Task moved to In Progress.");
+                notify("Task moved to In Progress.");
               }}
               onOpenSubmitModal={() => setSubmitModalTaskId(selectedTask.id)}
             />
@@ -429,7 +429,7 @@ export default function Dashboard({
               onSelectTask={setSelectedTaskId}
             />
           ) : user.role === "Employee" && activeNav === "Team" ? (
-            <EmployeeTeam employees={employees} user={user} />
+            <EmployeeTeam employees={employees} user={user} users={users} />
           ) : user.role === "Manager" && reviewTask ? (
             <ManagerReviewDetail
               task={reviewTask}
@@ -444,7 +444,7 @@ export default function Dashboard({
               tasks={roleTasks}
               onSaveProject={(id, data) => {
                 onSaveProject(id, { ...data, managerId: user.id, manager: user.name });
-                setNotice(id ? "Project updated." : "Project created.");
+                notify(id ? "Project updated." : "Project created.");
               }}
               onOpenCreateTask={() => setShowCreateTaskModal(true)}
             />
@@ -463,11 +463,11 @@ export default function Dashboard({
               managerId={user.id}
               onAddMember={(id) => {
                 onAddTeamMember(id);
-                setNotice("Employee added to your team.");
+                notify("Employee added to your team.");
               }}
               onRemoveMember={(id) => {
                 onRemoveTeamMember(id);
-                setNotice("Employee removed from your team (account preserved).");
+                notify("Employee removed from your team (account preserved).", "info");
               }}
             />
           ) : user.role === "Manager" && activeNav === "Reports" ? (
@@ -502,7 +502,21 @@ export default function Dashboard({
                   onSelectTask={setSelectedTaskId}
                 />
               ) : (
-                <KanbanBoard tasks={visibleTasks} />
+                <KanbanBoard
+                  tasks={visibleTasks}
+                  onTaskClick={
+                    user.role === "Manager"
+                      ? (t) => {
+                          if (
+                            t.status === TASK_STATUS.SUBMITTED ||
+                            t.status === TASK_STATUS.IN_REVIEW
+                          ) {
+                            handleManagerViewSubmission(t.id);
+                          }
+                        }
+                      : undefined
+                  }
+                />
               )}
             </>
           )}
@@ -525,10 +539,12 @@ export default function Dashboard({
           onCreate={(data) => {
             onCreateTask(data);
             setShowCreateTaskModal(false);
-            setNotice(`Task assigned to ${data.assignee}.`);
+            notify(`Task assigned to ${data.assignee}.`);
           }}
         />
       )}
+
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 }

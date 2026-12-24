@@ -12,6 +12,7 @@ export function AdminUsersView({
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
   const [modalUser, setModalUser] = useState(null); // null | "new" | userObj
+  const [confirmDeactivate, setConfirmDeactivate] = useState(null);
 
   const filtered = users.filter((u) => {
     if (roleFilter !== "ALL" && u.role !== roleFilter) return false;
@@ -61,72 +62,124 @@ export function AdminUsersView({
         </div>
       </div>
 
-      <div className="ws-table-wrap">
-        <table className="ws-table">
-          <thead>
-            <tr>
-              <th>User</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Team</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((u) => (
-              <tr key={u.id}>
-                <td>
-                  <strong>{u.name}</strong>
-                </td>
-                <td>{u.email}</td>
-                <td>
-                  <select
-                    aria-label={`Role for ${u.name}`}
-                    className="task-status-mini"
-                    value={u.role}
-                    onChange={(e) =>
-                      onUpdateUser(u.id, { role: e.target.value })
-                    }
-                  >
-                    <option value="Admin">Admin</option>
-                    <option value="Manager">Manager</option>
-                    <option value="Employee">Employee</option>
-                  </select>
-                </td>
-                <td>{u.team}</td>
-                <td>
-                  <span
-                    className={`emp-status-pill ${
-                      u.status === "Active" ? "is-active" : "is-leave"
-                    }`}
-                  >
-                    {u.status}
-                  </span>
-                </td>
-                <td>
-                  <div className="ws-file-actions">
-                    <button
-                      type="button"
-                      className="ws-file-btn"
-                      onClick={() => setModalUser(u)}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="ws-file-btn"
-                      onClick={() => onToggleUserStatus(u.id)}
-                    >
-                      {u.status === "Active" ? "Deactivate" : "Activate"}
-                    </button>
-                  </div>
-                </td>
+      {filtered.length === 0 ? (
+        <div className="ws-empty-state">
+          No users match your search or role filter.
+        </div>
+      ) : (
+        <div className="ws-table-wrap">
+          <table className="ws-table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Team</th>
+                <th>Status</th>
+                <th>Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {filtered.map((u) => (
+                <tr key={u.id}>
+                  <td>
+                    <strong>{u.name}</strong>
+                  </td>
+                  <td>{u.email}</td>
+                  <td>
+                    <select
+                      aria-label={`Role for ${u.name}`}
+                      className="task-status-mini"
+                      value={u.role}
+                      onChange={(e) =>
+                        onUpdateUser(u.id, { role: e.target.value })
+                      }
+                    >
+                      <option value="Admin">Admin</option>
+                      <option value="Manager">Manager</option>
+                      <option value="Employee">Employee</option>
+                    </select>
+                  </td>
+                  <td>{u.team}</td>
+                  <td>
+                    <span
+                      className={`emp-status-pill ${
+                        u.status === "Active" ? "is-active" : "is-leave"
+                      }`}
+                    >
+                      {u.status}
+                    </span>
+                  </td>
+                  <td>
+                    <div className="ws-file-actions">
+                      <button
+                        type="button"
+                        className="ws-file-btn"
+                        onClick={() => setModalUser(u)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="ws-file-btn"
+                        onClick={() => {
+                          if (u.status === "Active") {
+                            setConfirmDeactivate(u);
+                          } else {
+                            onToggleUserStatus(u.id);
+                          }
+                        }}
+                      >
+                        {u.status === "Active" ? "Deactivate" : "Activate"}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {confirmDeactivate && (
+        <div className="ws-modal-backdrop" role="dialog" aria-modal="true">
+          <div className="ws-modal ws-modal-sm">
+            <header className="ws-modal-header">
+              <h2>Deactivate User?</h2>
+              <button
+                type="button"
+                className="ws-modal-close"
+                onClick={() => setConfirmDeactivate(null)}
+              >
+                ✕
+              </button>
+            </header>
+            <p className="ws-detail-desc">
+              Deactivate <strong>{confirmDeactivate.name}</strong>? They will not
+              be able to sign in until reactivated.
+            </p>
+            <div className="ws-modal-actions">
+              <button
+                type="button"
+                className="ws-btn-secondary"
+                onClick={() => setConfirmDeactivate(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="ws-btn-danger"
+                onClick={() => {
+                  onToggleUserStatus(confirmDeactivate.id);
+                  setConfirmDeactivate(null);
+                }}
+              >
+                Deactivate
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {modalUser && (
         <UserFormModal

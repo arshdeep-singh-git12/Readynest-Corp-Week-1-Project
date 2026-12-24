@@ -61,11 +61,14 @@ export default function Register({
     const found = validate();
     setErrors(found);
     if (Object.keys(found).length === 0) {
-      onRegister?.({
+      const result = onRegister?.({
         name: form.name.trim(),
         email: form.email.trim(),
         role: form.role,
       });
+      if (result && !result.ok) {
+        setErrors({ email: result.error });
+      }
     }
   };
 

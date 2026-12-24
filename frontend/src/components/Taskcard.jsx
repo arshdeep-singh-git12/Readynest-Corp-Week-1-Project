@@ -1,15 +1,16 @@
-import { formatDateLabel } from "../data/tasks";
+import { formatDateLabel, isTaskOverdue } from "../data/tasks";
 import StatusBadge from "./StatusBadge";
 import "./Taskcard.css";
 
-const STATUSES = ["To Do", "In Progress", "Done"];
-
-export default function Taskcard({ task, onMoveStatus }) {
+export default function Taskcard({ task, onClick }) {
   const categoryKey = task.category.toLowerCase();
-  const isDone = task.status === "Done" || task.status === "APPROVED";
+  const overdue = isTaskOverdue(task);
 
   return (
-    <article className="task-card">
+    <article
+      className={`task-card ${onClick ? "task-card--clickable" : ""}`}
+      onClick={onClick ? () => onClick(task) : undefined}
+    >
       <div className="task-card-top">
         <span className={`task-category cat-${categoryKey}`}>
           {task.category}
@@ -25,42 +26,15 @@ export default function Taskcard({ task, onMoveStatus }) {
           <span className="task-avatar" aria-hidden="true">
             {task.initials}
           </span>
-          <span>{formatDateLabel(task.dueDate)}</span>
+          <span className={overdue ? "task-overdue-text" : ""}>
+            {formatDateLabel(task.dueDate)}
+            {overdue ? " · Overdue" : ""}
+          </span>
         </div>
         <span className={`task-priority prio-${task.priority.toLowerCase()}`}>
           {task.priority}
         </span>
       </div>
-
-      {onMoveStatus && (
-        <div className="task-footer">
-          <button
-            type="button"
-            className={`complete-toggle ${isDone ? "is-done" : ""}`}
-            onClick={() =>
-              onMoveStatus(task.id, isDone ? "In Progress" : "Done")
-            }
-          >
-            <span className="check-circle" aria-hidden="true">
-              {isDone ? "✓" : ""}
-            </span>
-            <span>{isDone ? "Completed" : "Mark complete"}</span>
-          </button>
-
-          <select
-            aria-label={`Change status for ${task.title}`}
-            className="task-status-mini"
-            value={task.status}
-            onChange={(e) => onMoveStatus(task.id, e.target.value)}
-          >
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
     </article>
   );
 }
