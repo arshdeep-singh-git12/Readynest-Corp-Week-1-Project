@@ -72,7 +72,7 @@ export default function Dashboard({
   const [selectedTaskId, setSelectedTaskId] = useState(null);
   const [submitModalTaskId, setSubmitModalTaskId] = useState(null);
   const [reviewTaskId, setReviewTaskId] = useState(null);
-  const [showCreateTaskModal, setShowCreateTaskModal] = useState(false);
+  const [createTaskProject, setCreateTaskProject] = useState(null); // null | string
 
   const isDark = theme === "dark";
   const initials = (user.name || user.email || "WS")
@@ -215,7 +215,7 @@ export default function Dashboard({
     if (user.role === "Admin") {
       handleNavChange("Users & Roles");
     } else if (user.role === "Manager") {
-      setShowCreateTaskModal(true);
+      setCreateTaskProject(scopedProjects[0]?.name || "");
     }
   };
 
@@ -399,6 +399,7 @@ export default function Dashboard({
             <AdminProjectsView
               projects={scopedProjects}
               teams={teams}
+              users={users}
               tasks={tasks}
               onSaveProject={(id, data) => {
                 onSaveProject(id, data);
@@ -440,13 +441,10 @@ export default function Dashboard({
           ) : user.role === "Manager" && activeNav === "Projects" ? (
             <ManagerProjectsView
               projects={scopedProjects}
-              teams={teams.filter((t) => t.managerId === user.id)}
               tasks={roleTasks}
-              onSaveProject={(id, data) => {
-                onSaveProject(id, { ...data, managerId: user.id, manager: user.name });
-                notify(id ? "Project updated." : "Project created.");
-              }}
-              onOpenCreateTask={() => setShowCreateTaskModal(true)}
+              onOpenCreateTask={(projName) =>
+                setCreateTaskProject(projName || scopedProjects[0]?.name || "")
+              }
             />
           ) : user.role === "Manager" && activeNav === "Pending Reviews" ? (
             <ManagerPendingReviews
@@ -531,14 +529,15 @@ export default function Dashboard({
         />
       )}
 
-      {showCreateTaskModal && (
+      {createTaskProject !== null && (
         <CreateTaskModal
           projects={scopedProjects}
           employees={employees.filter((e) => e.managerId === user.id)}
-          onClose={() => setShowCreateTaskModal(false)}
+          defaultProject={createTaskProject}
+          onClose={() => setCreateTaskProject(null)}
           onCreate={(data) => {
             onCreateTask(data);
-            setShowCreateTaskModal(false);
+            setCreateTaskProject(null);
             notify(`Task assigned to ${data.assignee}.`);
           }}
         />

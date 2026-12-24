@@ -2,16 +2,15 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
-  align-items: start;
+  align-items: stretch;
 }
 
 .kanban-board-5 {
   display: grid;
-  grid-template-columns: repeat(5, minmax(215px, 1fr));
-  gap: 0.85rem;
-  align-items: start;
-  overflow-x: auto;
-  padding-bottom: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+  align-items: stretch;
+  width: 100%;
 }
 
 .kanban-column {

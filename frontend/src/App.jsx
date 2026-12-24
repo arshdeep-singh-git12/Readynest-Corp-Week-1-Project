@@ -442,6 +442,7 @@ export default function App() {
   };
 
   const handleSaveProject = (projId, data) => {
+    if (user?.role !== "Admin") return; // Only Admin can create or edit projects
     if (projId) {
       setProjects((prev) =>
         prev.map((p) => (p.id === projId ? { ...p, ...data } : p))
@@ -453,7 +454,12 @@ export default function App() {
         ...data,
       };
       setProjects((prev) => [...prev, newProj]);
-      pushActivity("team", user?.role || "Admin", newProj.name, "Created project");
+      pushActivity(
+        "team",
+        user?.name || "Admin",
+        newProj.name,
+        `Assigned project to ${newProj.manager}`
+      );
     }
   };
 

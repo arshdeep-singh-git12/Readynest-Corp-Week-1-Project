@@ -1,106 +1,105 @@
 import { useState } from "react";
-import { formatDateLabel, TASK_STATUS, todayISO } from "../data/tasks";
-import { ProjectModal } from "./AdminViews";
+import {
+  formatDateLabel,
+  STATUS_META,
+  TASK_STATUS,
+  todayISO,
+} from "../data/tasks";
 import StatusBadge from "./StatusBadge";
 import "./ReviewViews.css";
 
 export function ManagerProjectsView({
   projects,
-  teams,
   tasks,
-  onSaveProject,
   onOpenCreateTask,
 }) {
-  const [modalProj, setModalProj] = useState(null);
-
   return (
-    <section className="ws-section" aria-label="Manager projects">
+    <section className="ws-section" aria-label="Assigned projects">
       <div className="team-header-row">
         <div>
-          <h2>Managed Projects ({projects.length})</h2>
+          <h2>Assigned Projects ({projects.length})</h2>
           <p className="team-sub">
-            Create or edit projects and assign tasks to your team.
+            Projects assigned to you by Admin. Divide each project into tasks
+            for your team members.
           </p>
         </div>
-        <div className="ws-detail-actions">
-          <button
-            type="button"
-            className="ws-btn-secondary"
-            onClick={onOpenCreateTask}
-          >
-            + Assign Task
-          </button>
-          <button
-            type="button"
-            className="primary-dark-btn"
-            onClick={() => setModalProj("new")}
-          >
-            + New Project
-          </button>
+        <button
+          type="button"
+          className="primary-dark-btn"
+          onClick={() => onOpenCreateTask()}
+          disabled={projects.length === 0}
+        >
+          + Assign Task
+        </button>
+      </div>
+
+      {projects.length === 0 ? (
+        <div className="ws-empty-state">
+          No projects have been assigned to you by an Admin yet.
         </div>
-      </div>
-
-      <div className="projects-grid">
-        {projects.map((proj) => {
-          const projTasks = tasks.filter((t) => t.project === proj.name);
-          const done = projTasks.filter(
-            (t) => t.status === TASK_STATUS.COMPLETED
-          ).length;
-          const pct =
-            projTasks.length > 0
-              ? Math.round((done / projTasks.length) * 100)
-              : 0;
-          return (
-            <div key={proj.id} className="project-card">
-              <div className="project-card-top">
-                <strong>{proj.name}</strong>
-                <span className="project-due">
-                  Due {formatDateLabel(proj.deadline)}
-                </span>
-              </div>
-              <span className="project-team">{proj.team}</span>
-              <p className="ws-emp-card-desc">{proj.description}</p>
-              <div className="project-progress-row">
-                <div className="project-track" aria-hidden="true">
-                  <div className="project-fill" style={{ width: `${pct}%` }} />
+      ) : (
+        <div className="projects-grid">
+          {projects.map((proj) => {
+            const projTasks = tasks.filter((t) => t.project === proj.name);
+            const done = projTasks.filter(
+              (t) => t.status === TASK_STATUS.COMPLETED
+            ).length;
+            const pct =
+              projTasks.length > 0
+                ? Math.round((done / projTasks.length) * 100)
+                : 0;
+            return (
+              <div key={proj.id} className="project-card">
+                <div className="project-card-top">
+                  <strong>{proj.name}</strong>
+                  <span className="project-due">
+                    Due {formatDateLabel(proj.deadline)}
+                  </span>
                 </div>
-                <span>{pct}%</span>
+                <span className="project-team">
+                  {proj.team} · {projTasks.length}{" "}
+                  {projTasks.length === 1 ? "task" : "tasks"}
+                </span>
+                <p className="ws-emp-card-desc">{proj.description}</p>
+                <div className="project-progress-row">
+                  <div className="project-track" aria-hidden="true">
+                    <div
+                      className="project-fill"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <span>{pct}%</span>
+                </div>
+                <div style={{ marginTop: "0.4rem" }}>
+                  <button
+                    type="button"
+                    className="ws-file-btn"
+                    onClick={() => onOpenCreateTask(proj.name)}
+                  >
+                    + Divide into Task
+                  </button>
+                </div>
               </div>
-              <div style={{ marginTop: "0.35rem" }}>
-                <button
-                  type="button"
-                  className="ws-file-btn"
-                  onClick={() => setModalProj(proj)}
-                >
-                  Edit
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {modalProj && (
-        <ProjectModal
-          initial={modalProj === "new" ? null : modalProj}
-          teams={teams}
-          onClose={() => setModalProj(null)}
-          onSave={(data) => {
-            onSaveProject(modalProj === "new" ? null : modalProj.id, data);
-            setModalProj(null);
-          }}
-        />
+            );
+          })}
+        </div>
       )}
     </section>
   );
 }
 
-export function CreateTaskModal({ projects, employees, onClose, onCreate }) {
+export function CreateTaskModal({
+  projects,
+  employees,
+  defaultProject,
+  onClose,
+  onCreate,
+}) {
   const [form, setForm] = useState({
     title: "",
     description: "",
-    project: projects[0]?.name || "WorkSphere UI",
-    assignee: employees[0]?.name || "Arshdeep Singh",
+    project: defaultProject || projects[0]?.name || "",
+    assignee: employees[0]?.name || "",
     priority: "Medium",
     dueDate: todayISO(),
   });
@@ -112,6 +111,10 @@ export function CreateTaskModal({ projects, employees, onClose, onCreate }) {
       setError("Task title is required.");
       return;
     }
+    if (!form.project || !form.assignee) {
+      setError("Select a project and a team member.");
+      return;
+    }
     onCreate(form);
   };
 
@@ -119,7 +122,7 @@ export function CreateTaskModal({ projects, employees, onClose, onCreate }) {
     <div className="ws-modal-backdrop" role="dialog" aria-modal="true">
       <div className="ws-modal ws-modal-sm">
         <header className="ws-modal-header">
-          <h2>Create &amp; Assign Task</h2>
+          <h2>Assign Task to Team Member</h2>
           <button type="button" className="ws-modal-close" onClick={onClose}>
             ✕
           </button>
@@ -274,14 +277,20 @@ export function ManagerReportsView({ tasks, employees, managerId }) {
               const count = tasks.filter((t) => t.status === s).length;
               const pct =
                 tasks.length > 0 ? Math.round((count / tasks.length) * 100) : 0;
+              const tone = STATUS_META[s]?.tone || "todo";
               return (
                 <div key={s} className="perf-bar-row">
                   <div className="perf-bar-label">
                     <StatusBadge status={s} />
-                    <span>{count} tasks</span>
+                    <span>
+                      {count} {count === 1 ? "task" : "tasks"} ({pct}%)
+                    </span>
                   </div>
-                  <div className="perf-track">
-                    <div className="perf-fill" style={{ width: `${pct}%` }} />
+                  <div className={`perf-track track-${tone}`}>
+                    <div
+                      className={`perf-fill fill-${tone}`}
+                      style={{ width: `${pct}%` }}
+                    />
                   </div>
                 </div>
               );
@@ -292,4 +301,3 @@ export function ManagerReportsView({ tasks, employees, managerId }) {
     </section>
   );
 }
-

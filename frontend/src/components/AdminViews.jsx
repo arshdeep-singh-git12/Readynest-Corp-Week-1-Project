@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { formatDateLabel, TASK_STATUS, todayISO } from "../data/tasks";
+import {
+  formatDateLabel,
+  STATUS_META,
+  TASK_STATUS,
+  todayISO,
+} from "../data/tasks";
 import StatusBadge from "./StatusBadge";
 import "./ReviewViews.css";
 
@@ -491,6 +496,7 @@ export function AdminTeamsView({
 export function AdminProjectsView({
   projects,
   teams,
+  users = [],
   tasks,
   onSaveProject,
 }) {
@@ -560,6 +566,7 @@ export function AdminProjectsView({
         <ProjectModal
           initial={modalProj === "new" ? null : modalProj}
           teams={teams}
+          users={users}
           onClose={() => setModalProj(null)}
           onSave={(data) => {
             onSaveProject(modalProj === "new" ? null : modalProj.id, data);
@@ -571,12 +578,18 @@ export function AdminProjectsView({
   );
 }
 
-export function ProjectModal({ initial, teams, onClose, onSave }) {
+export function ProjectModal({ initial, teams, users = [], onClose, onSave }) {
+  const managers = users.filter((u) => u.role === "Manager");
   const [form, setForm] = useState({
     name: initial?.name || "",
     team: initial?.team || teams[0]?.name || "WorkSphere UI",
-    managerId: initial?.managerId || teams[0]?.managerId || "USR-02",
-    manager: initial?.manager || teams[0]?.manager || "Priya Sharma",
+    managerId:
+      initial?.managerId || managers[0]?.id || teams[0]?.managerId || "USR-02",
+    manager:
+      initial?.manager ||
+      managers[0]?.name ||
+      teams[0]?.manager ||
+      "Priya Sharma",
     deadline: initial?.deadline || todayISO(),
     description: initial?.description || "",
   });
@@ -613,15 +626,9 @@ export function ProjectModal({ initial, teams, onClose, onSave }) {
               <select
                 id="p-team"
                 value={form.team}
-                onChange={(e) => {
-                  const t = teams.find((x) => x.name === e.target.value);
-                  setForm((p) => ({
-                    ...p,
-                    team: e.target.value,
-                    managerId: t?.managerId || p.managerId,
-                    manager: t?.manager || p.manager,
-                  }));
-                }}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, team: e.target.value }))
+                }
               >
                 {teams.map((t) => (
                   <option key={t.id} value={t.name}>
@@ -631,16 +638,37 @@ export function ProjectModal({ initial, teams, onClose, onSave }) {
               </select>
             </div>
             <div className="ws-field">
-              <label htmlFor="p-due">Deadline</label>
-              <input
-                id="p-due"
-                type="date"
-                value={form.deadline}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, deadline: e.target.value }))
-                }
-              />
+              <label htmlFor="p-mgr">Assign Manager</label>
+              <select
+                id="p-mgr"
+                value={form.managerId}
+                onChange={(e) => {
+                  const mgr = managers.find((m) => m.id === e.target.value);
+                  setForm((p) => ({
+                    ...p,
+                    managerId: e.target.value,
+                    manager: mgr?.name || p.manager,
+                  }));
+                }}
+              >
+                {managers.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
             </div>
+          </div>
+          <div className="ws-field">
+            <label htmlFor="p-due">Deadline</label>
+            <input
+              id="p-due"
+              type="date"
+              value={form.deadline}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, deadline: e.target.value }))
+              }
+            />
           </div>
           <div className="ws-field">
             <label htmlFor="p-desc">Description</label>
@@ -684,16 +712,21 @@ export function AdminReportsView({ tasks, activities }) {
                 tasks.length > 0
                   ? Math.round((item.count / tasks.length) * 100)
                   : 0;
+              const tone = STATUS_META[item.status]?.tone || "todo";
               return (
                 <div key={item.status} className="perf-bar-row">
                   <div className="perf-bar-label">
                     <StatusBadge status={item.status} />
                     <span>
-                      {item.count} tasks ({pct}%)
+                      {item.count} {item.count === 1 ? "task" : "tasks"} ({pct}
+                      %)
                     </span>
                   </div>
-                  <div className="perf-track">
-                    <div className="perf-fill" style={{ width: `${pct}%` }} />
+                  <div className={`perf-track track-${tone}`}>
+                    <div
+                      className={`perf-fill fill-${tone}`}
+                      style={{ width: `${pct}%` }}
+                    />
                   </div>
                 </div>
               );

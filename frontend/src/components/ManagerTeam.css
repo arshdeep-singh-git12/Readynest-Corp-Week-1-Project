@@ -276,21 +276,24 @@
 
 .perf-bar-label {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
 }
 
 .perf-bar-label strong {
   color: #0f172a;
+  font-weight: 600;
 }
 
 .perf-bar-label span {
-  color: #64748b;
-  font-size: 0.76rem;
+  color: #1e293b;
+  font-size: 0.78rem;
+  font-weight: 600;
 }
 
 .perf-track {
-  height: 8px;
+  height: 9px;
   border-radius: 999px;
   background: #e2e8f0;
   overflow: hidden;
@@ -299,8 +302,50 @@
 .perf-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #1d4ed8, #0d9488);
-  transition: width 0.25s ease;
+  background: #2563eb;
+  transition: width 0.35s ease;
+}
+
+.track-todo,
+.track-progress,
+.track-submitted,
+.track-review,
+.track-approved,
+.track-changes {
+  background: #e2e8f0;
+}
+
+.fill-todo,
+.fill-progress,
+.fill-submitted,
+.fill-review,
+.fill-approved {
+  background: #2563eb;
+}
+
+.fill-changes {
+  background: #dc2626;
+}
+
+[data-theme="dark"] .perf-bar-label span {
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .fill-todo,
+[data-theme="dark"] .fill-progress,
+[data-theme="dark"] .fill-submitted,
+[data-theme="dark"] .fill-review,
+[data-theme="dark"] .fill-approved {
+  background: #3b82f6;
+}
+
+[data-theme="dark"] .track-todo,
+[data-theme="dark"] .track-progress,
+[data-theme="dark"] .track-submitted,
+[data-theme="dark"] .track-review,
+[data-theme="dark"] .track-approved,
+[data-theme="dark"] .track-changes {
+  background: #1e293b;
 }
 
 .activity-feed {
