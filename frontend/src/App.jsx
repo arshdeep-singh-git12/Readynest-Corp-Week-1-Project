@@ -21,6 +21,7 @@ import {
 
 const STORAGE_KEYS = {
   session: "worksphere_session_v1",
+  theme: "worksphere_theme_v1",
   tasks: "worksphere_tasks_v3",
   employees: "worksphere_employees_v3",
   activities: "worksphere_activities_v3",
@@ -68,7 +69,14 @@ export default function App() {
   const [view, setView] = useState(() =>
     loadStored(STORAGE_KEYS.session, null) ? "dashboard" : "landing"
   );
-  const [theme, setTheme] = useState("light");
+  const [theme, setTheme] = useState(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.theme);
+      return saved === "dark" ? "dark" : "light";
+    } catch {
+      return "light";
+    }
+  });
 
   const [tasks, setTasks] = useState(() =>
     loadStored(STORAGE_KEYS.tasks, INITIAL_TASKS)
@@ -91,6 +99,7 @@ export default function App() {
 
   useEffect(() => {
     try {
+      localStorage.setItem(STORAGE_KEYS.theme, theme);
       if (user) {
         localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(user));
       } else {
@@ -105,7 +114,7 @@ export default function App() {
     } catch {
       // Ignore storage quota errors in demo mode
     }
-  }, [user, tasks, employees, activities, users, teams, projects]);
+  }, [theme, user, tasks, employees, activities, users, teams, projects]);
 
   const toggleTheme = () => {
     setTheme((t) => (t === "light" ? "dark" : "light"));
@@ -131,37 +140,37 @@ export default function App() {
     return result;
   };
 
-  const handleRegister = ({ name, email, role }) => {
-    const check = registerDemoUser({ name, email, role }, users);
+  const handleRegister = ({ name, email, password }) => {
+    const check = registerDemoUser({ email }, users);
     if (!check.ok) return check;
+    const role = check.assignedRole; // Always Employee for public registration
     const id = `USR-${Date.now()}`;
     const newUser = {
       id,
       name,
       initials: name.slice(0, 2).toUpperCase(),
       email,
+      password,
       role,
       team: "WorkSphere UI",
       status: "Active",
     };
     setUsers((prev) => [newUser, ...prev]);
-    if (role === "Employee") {
-      setEmployees((prev) => [
-        ...prev,
-        {
-          id,
-          name,
-          initials: newUser.initials,
-          email,
-          designation: "Team Member",
-          skills: ["React"],
-          status: "Active",
-          projects: ["WorkSphere UI"],
-          managerId: "USR-02",
-          joinedDate: todayISO(),
-        },
-      ]);
-    }
+    setEmployees((prev) => [
+      ...prev,
+      {
+        id,
+        name,
+        initials: newUser.initials,
+        email,
+        designation: "Team Member",
+        skills: ["React"],
+        status: "Active",
+        projects: ["WorkSphere UI"],
+        managerId: "USR-02",
+        joinedDate: todayISO(),
+      },
+    ]);
     setUser({ id, name, email, role });
     setView("dashboard");
     return { ok: true };
@@ -176,12 +185,36 @@ export default function App() {
     setUser((prev) => (prev ? { ...prev, ...updates } : prev));
   };
 
-  // Task workflow handlers with strict transition & role validation
+  const isEmployeeOwner = (task) =>
+    user?.role === "Employee" &&
+    (task.assigneeId === user.id ||
+      task.assigneeEmail?.toLowerCase() === user.email?.toLowerCase());
+
+  const isManagerAuthorized = (task) => {
+    if (user?.role !== "Manager") return false;
+    const managerProjectNames = new Set(
+      projects
+        .filter(
+          (p) =>
+            p.managerId === user.id ||
+            p.manager?.toLowerCase() === user.name?.toLowerCase()
+        )
+        .map((p) => p.name)
+    );
+    return (
+      task.managerId === user.id ||
+      task.managerEmail?.toLowerCase() === user.email?.toLowerCase() ||
+      managerProjectNames.has(task.project)
+    );
+  };
+
+  // Task workflow handlers with strict transition, ownership & role validation
   const handleStartWork = (taskId) => {
     const today = todayISO();
     setTasks((prev) =>
       prev.map((t) => {
         if (t.id !== taskId) return t;
+        if (!isEmployeeOwner(t) && !isManagerAuthorized(t)) return t;
         if (!canTransitionTask(t.status, TASK_STATUS.IN_PROGRESS, user?.role)) {
           return t;
         }
@@ -229,7 +262,7 @@ export default function App() {
   const handleSubmitWork = (taskId, submissionData) => {
     const today = todayISO();
     const targetTask = tasks.find((t) => t.id === taskId);
-    if (!targetTask) return;
+    if (!targetTask || !isEmployeeOwner(targetTask)) return;
     if (!canTransitionTask(targetTask.status, TASK_STATUS.SUBMITTED, user?.role)) {
       return;
     }
@@ -260,7 +293,7 @@ export default function App() {
     const today = todayISO();
     setTasks((prev) =>
       prev.map((t) => {
-        if (t.id !== taskId) return t;
+        if (t.id !== taskId || !isManagerAuthorized(t)) return t;
         if (!canTransitionTask(t.status, TASK_STATUS.IN_REVIEW, user?.role)) {
           return t;
         }
@@ -272,7 +305,7 @@ export default function App() {
   const handleApproveTask = (taskId, feedback) => {
     const today = todayISO();
     const targetTask = tasks.find((t) => t.id === taskId);
-    if (!targetTask) return;
+    if (!targetTask || !isManagerAuthorized(targetTask)) return;
     if (!canTransitionTask(targetTask.status, TASK_STATUS.COMPLETED, user?.role)) {
       return;
     }
@@ -300,7 +333,7 @@ export default function App() {
   const handleRequestChanges = (taskId, feedback) => {
     const today = todayISO();
     const targetTask = tasks.find((t) => t.id === taskId);
-    if (!targetTask) return;
+    if (!targetTask || !isManagerAuthorized(targetTask)) return;
     if (
       !canTransitionTask(
         targetTask.status,
@@ -335,34 +368,33 @@ export default function App() {
   const handleAddTeamMember = (employeeId) => {
     if (user?.role !== "Manager") return;
     const emp = employees.find((e) => e.id === employeeId);
+    if (!emp || emp.managerId) return; // Only add unassigned employees
     setEmployees((prev) =>
       prev.map((e) =>
         e.id === employeeId ? { ...e, managerId: user.id } : e
       )
     );
-    if (emp) {
-      pushActivity(
-        "team",
-        user.name || "Manager",
-        emp.name,
-        `Added ${emp.designation} to the team`
-      );
-    }
+    pushActivity(
+      "team",
+      user.name || "Manager",
+      emp.name,
+      `Added ${emp.designation} to the team`
+    );
   };
 
   const handleRemoveTeamMember = (employeeId) => {
+    if (user?.role !== "Manager") return;
     const emp = employees.find((e) => e.id === employeeId);
+    if (!emp || emp.managerId !== user.id) return; // Only remove from own team
     setEmployees((prev) =>
       prev.map((e) => (e.id === employeeId ? { ...e, managerId: null } : e))
     );
-    if (emp) {
-      pushActivity(
-        "team",
-        "Manager",
-        emp.name,
-        "Unassigned from team (account preserved)"
-      );
-    }
+    pushActivity(
+      "team",
+      user.name || "Manager",
+      emp.name,
+      "Unassigned from team (account preserved)"
+    );
   };
 
   // Admin handlers

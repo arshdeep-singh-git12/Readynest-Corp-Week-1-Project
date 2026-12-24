@@ -11,36 +11,49 @@ export const DEMO_ACCOUNTS = {
     name: "Vikram Malhotra",
     email: "admin@worksphere.io",
     role: "Admin",
+    password: "Password@123",
   },
   Manager: {
     id: "USR-02",
     name: "Priya Sharma",
     email: "manager@worksphere.io",
     role: "Manager",
+    password: "Password@123",
   },
   Employee: {
     id: "USR-01",
     name: "Arshdeep Singh",
     email: "employee@worksphere.io",
     role: "Employee",
+    password: "Password@123",
   },
 };
+
+const SEEDED_DEMO_PASSWORD = "Password@123";
 
 export function authenticateDemoUser(email, password, users = []) {
   const normalized = email.trim().toLowerCase();
 
-  // Check demo credentials first
+  // 1. Check dedicated demo accounts
   const demoMatch = Object.values(DEMO_ACCOUNTS).find(
     (acc) => acc.email.toLowerCase() === normalized
   );
   if (demoMatch) {
-    if (password.length < 6) {
-      return { ok: false, error: "Invalid credentials." };
+    if (password !== demoMatch.password) {
+      return { ok: false, error: "Invalid email or password." };
     }
-    return { ok: true, user: demoMatch };
+    return {
+      ok: true,
+      user: {
+        id: demoMatch.id,
+        name: demoMatch.name,
+        email: demoMatch.email,
+        role: demoMatch.role,
+      },
+    };
   }
 
-  // Otherwise match against registered/created users in workspace state
+  // 2. Check registered / admin-created accounts
   const found = users.find((u) => u.email.toLowerCase() === normalized);
   if (!found) {
     return {
@@ -54,8 +67,10 @@ export function authenticateDemoUser(email, password, users = []) {
       error: "This account has been deactivated by an Administrator.",
     };
   }
-  if (password.length < 6) {
-    return { ok: false, error: "Invalid password." };
+
+  const expectedPassword = found.password || SEEDED_DEMO_PASSWORD;
+  if (password !== expectedPassword) {
+    return { ok: false, error: "Invalid email or password." };
   }
 
   return {
@@ -83,7 +98,8 @@ export function registerDemoUser({ email }, users = []) {
       error: "An account with this email already exists. Please sign in.",
     };
   }
-  return { ok: true };
+  // Public registration is strictly limited to Employee accounts
+  return { ok: true, assignedRole: "Employee" };
 }
 
 const TRANSITION_RULES = {
@@ -118,4 +134,3 @@ export function canTransitionTask(currentStatus, nextStatus, actorRole) {
   if (!rule) return false;
   return rule.next.includes(nextStatus) && rule.roles.includes(actorRole);
 }
-

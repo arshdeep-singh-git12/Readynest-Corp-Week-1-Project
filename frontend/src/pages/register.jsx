@@ -2,8 +2,6 @@ import { useState } from "react";
 import BrandLogo from "../components/BrandLogo";
 import "./login.css";
 
-const ROLES = ["Admin", "Manager", "Employee"];
-
 export default function Register({
   onRegister,
   onGoLogin,
@@ -15,7 +13,6 @@ export default function Register({
     name: "",
     email: "",
     password: "",
-    role: "Employee",
   });
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
@@ -38,14 +35,10 @@ export default function Register({
     setErrors((prev) => ({ ...prev, [name]: "" }));
   };
 
-  const handleRoleSelect = (role) => {
-    setForm((prev) => ({ ...prev, role }));
-  };
-
   const validate = () => {
     const found = {};
     if (form.name.trim().length < 2) {
-      found.name = "Enter your full name.";
+      found.name = "Enter your full name (at least 2 characters).";
     }
     if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) {
       found.email = "Enter an email like name@company.com.";
@@ -64,7 +57,7 @@ export default function Register({
       const result = onRegister?.({
         name: form.name.trim(),
         email: form.email.trim(),
-        role: form.role,
+        password: form.password,
       });
       if (result && !result.ok) {
         setErrors({ email: result.error });
@@ -109,13 +102,13 @@ export default function Register({
               Create your WorkSphere account in seconds.
             </h2>
             <p className="hero-copy">
-              Choose your role to start managing projects, tracking Kanban
-              tasks, and collaborating with your team.
+              New public accounts are provisioned as Employee workspaces. Admin
+              and Manager roles are assigned by your organization administrator.
             </p>
           </div>
 
           <div className="bento-chips">
-            <span>Instant Workspace Setup</span>
+            <span>Employee Workspace</span>
             <span>Role-Based Access</span>
             <span>Kanban Ready</span>
           </div>
@@ -128,32 +121,8 @@ export default function Register({
 
           <form className="login-card" onSubmit={handleSubmit} noValidate>
             <div className="card-heading">
-              <h2>Create account</h2>
+              <h2>Create Employee account</h2>
               <p>Enter your details to join WorkSphere</p>
-            </div>
-
-            <div className="role-section">
-              <span className="field-label" id="reg-role-label">
-                Role
-              </span>
-              <div
-                className="role-tabs"
-                role="radiogroup"
-                aria-labelledby="reg-role-label"
-              >
-                {ROLES.map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    role="radio"
-                    aria-checked={form.role === r}
-                    className={`role-tab ${form.role === r ? "active" : ""}`}
-                    onClick={() => handleRoleSelect(r)}
-                  >
-                    {r}
-                  </button>
-                ))}
-              </div>
             </div>
 
             <div className="field-group">
@@ -228,7 +197,7 @@ export default function Register({
             </div>
 
             <button type="submit" className="submit">
-              Create {form.role} account
+              Create Employee account
             </button>
 
             <p className="auth-switch">
@@ -243,4 +212,3 @@ export default function Register({
     </main>
   );
 }
-

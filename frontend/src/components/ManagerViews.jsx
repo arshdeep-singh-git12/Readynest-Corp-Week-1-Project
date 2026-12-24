@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { STATUS_META, TASK_STATUS } from "../data/tasks";
+import { useEffect, useState } from "react";
+import { formatDateLabel, STATUS_META, TASK_STATUS } from "../data/tasks";
 import StatusBadge from "./StatusBadge";
 import "./ReviewViews.css";
 
@@ -101,7 +101,7 @@ export function ManagerPendingReviews({ tasks, onViewSubmission }) {
                   </td>
                   <td>{task.assignee}</td>
                   <td>{task.project}</td>
-                  <td>{task.submission?.submittedAt || task.lastUpdated}</td>
+                  <td>{formatDateLabel(task.submission?.submittedAt || task.lastUpdated)}</td>
                   <td>
                     <span
                       className={`task-priority prio-${task.priority.toLowerCase()}`}
@@ -141,6 +141,20 @@ export function ManagerReviewDetail({
   const [feedback, setFeedback] = useState("");
   const [feedbackError, setFeedbackError] = useState("");
   const [previewFile, setPreviewFile] = useState(null);
+  const [previewError, setPreviewError] = useState(false);
+
+  useEffect(() => {
+    if (!dialogMode && !previewFile) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setDialogMode(null);
+        setPreviewFile(null);
+        setPreviewError(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [dialogMode, previewFile]);
 
   const handleConfirm = (e) => {
     e.preventDefault();
@@ -214,11 +228,13 @@ export function ManagerReviewDetail({
             </div>
             <div className="ws-info-item">
               <span>Due Date</span>
-              <strong>{task.dueDate}</strong>
+              <strong>{formatDateLabel(task.dueDate)}</strong>
             </div>
             <div className="ws-info-item">
               <span>Submission Date</span>
-              <strong>{sub?.submittedAt || task.lastUpdated}</strong>
+              <strong>
+                {formatDateLabel(sub?.submittedAt || task.lastUpdated)}
+              </strong>
             </div>
           </div>
         </div>
@@ -273,7 +289,10 @@ export function ManagerReviewDetail({
                           <button
                             type="button"
                             className="ws-file-btn"
-                            onClick={() => setPreviewFile(file)}
+                            onClick={() => {
+                              setPreviewError(false);
+                              setPreviewFile(file);
+                            }}
                           >
                             Preview
                           </button>
@@ -326,18 +345,22 @@ export function ManagerReviewDetail({
               </button>
             </header>
             <div className="ws-preview-body">
-              {previewFile.url && previewFile.type?.startsWith("image/") ? (
+              {previewFile.url &&
+              previewFile.type?.startsWith("image/") &&
+              !previewError ? (
                 <img
                   src={previewFile.url}
                   alt={previewFile.name}
                   className="ws-preview-img"
+                  onError={() => setPreviewError(true)}
                 />
               ) : (
                 <p className="ws-muted">
                   Deliverable: <strong>{previewFile.name}</strong> (
-                  {previewFile.size}). Browser inline preview is available for
-                  newly uploaded images; other files can be downloaded once
-                  connected to storage in Week 2.
+                  {previewFile.size}).{" "}
+                  {previewError
+                    ? "The temporary session preview URL has expired after reload."
+                    : "Inline preview is available for newly uploaded images; full file storage will connect to the backend."}
                 </p>
               )}
             </div>
@@ -457,7 +480,7 @@ export function ManagerReviewHistory({ tasks }) {
                   <td>
                     <StatusBadge status={task.status} />
                   </td>
-                  <td>{task.reviewDate || task.lastUpdated}</td>
+                  <td>{formatDateLabel(task.reviewDate || task.lastUpdated)}</td>
                   <td>
                     <span className="ws-feedback-snippet">
                       {task.managerFeedback || "Approved without comments"}
