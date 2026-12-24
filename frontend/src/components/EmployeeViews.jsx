@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { TASK_STATUS } from "../data/tasks";
+import { formatDateLabel, TASK_STATUS } from "../data/tasks";
 import StatusBadge from "./StatusBadge";
 import "./ReviewViews.css";
 
@@ -143,7 +143,7 @@ export function EmployeeMyTasks({ tasks, onSelectTask }) {
 
                       <div className="ws-emp-card-meta">
                         <span className="ws-due-pill">
-                          Due {task.dueDate}
+                          Due {formatDateLabel(task.dueDate)}
                         </span>
                         <span
                           className={`ws-prio-pill prio-pill-${task.priority.toLowerCase()}`}
@@ -200,7 +200,7 @@ export function EmployeeSubmissionHistory({ tasks, onSelectTask }) {
                     <strong>{task.title}</strong>
                     <div className="ws-sub-cell">{task.project}</div>
                   </td>
-                  <td>{task.submission.submittedAt}</td>
+                  <td>{formatDateLabel(task.submission.submittedAt)}</td>
                   <td>
                     <StatusBadge status={task.status} />
                   </td>
@@ -213,7 +213,7 @@ export function EmployeeSubmissionHistory({ tasks, onSelectTask }) {
                       <span className="ws-muted">Awaiting review</span>
                     )}
                   </td>
-                  <td>{task.lastUpdated}</td>
+                  <td>{formatDateLabel(task.lastUpdated)}</td>
                 </tr>
               ))}
             </tbody>
@@ -224,9 +224,16 @@ export function EmployeeSubmissionHistory({ tasks, onSelectTask }) {
   );
 }
 
-export function EmployeeTeam({ employees }) {
+export function EmployeeTeam({ employees, user }) {
   const [search, setSearch] = useState("");
-  const teamMembers = employees.filter((e) => e.managerId === "MGR-DEFAULT");
+  const currentEmp = employees.find(
+    (e) =>
+      e.id === user?.id ||
+      e.email?.toLowerCase() === user?.email?.toLowerCase()
+  );
+  const teamMembers = currentEmp?.managerId
+    ? employees.filter((e) => e.managerId === currentEmp.managerId)
+    : employees.filter((e) => e.managerId);
 
   const filtered = search.trim()
     ? teamMembers.filter((m) => {

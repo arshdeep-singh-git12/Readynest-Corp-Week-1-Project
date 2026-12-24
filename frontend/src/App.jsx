@@ -11,15 +11,21 @@ import {
   INITIAL_TEAMS,
   INITIAL_USERS,
   TASK_STATUS,
+  todayISO,
 } from "./data/tasks";
+import {
+  authenticateDemoUser,
+  canTransitionTask,
+} from "./services/authService";
 
 const STORAGE_KEYS = {
-  tasks: "worksphere_tasks_v2",
-  employees: "worksphere_employees_v2",
-  activities: "worksphere_activities_v2",
-  users: "worksphere_users_v2",
-  teams: "worksphere_teams_v2",
-  projects: "worksphere_projects_v2",
+  session: "worksphere_session_v1",
+  tasks: "worksphere_tasks_v3",
+  employees: "worksphere_employees_v3",
+  activities: "worksphere_activities_v3",
+  users: "worksphere_users_v3",
+  teams: "worksphere_teams_v3",
+  projects: "worksphere_projects_v3",
 };
 
 function loadStored(key, fallback) {
@@ -47,8 +53,10 @@ function nowTimeLabel() {
 }
 
 export default function App() {
-  const [view, setView] = useState("landing");
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => loadStored(STORAGE_KEYS.session, null));
+  const [view, setView] = useState(() =>
+    loadStored(STORAGE_KEYS.session, null) ? "dashboard" : "landing"
+  );
   const [theme, setTheme] = useState("light");
 
   const [tasks, setTasks] = useState(() =>
@@ -72,6 +80,11 @@ export default function App() {
 
   useEffect(() => {
     try {
+      if (user) {
+        localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(user));
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.session);
+      }
       localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(tasks));
       localStorage.setItem(STORAGE_KEYS.employees, JSON.stringify(employees));
       localStorage.setItem(STORAGE_KEYS.activities, JSON.stringify(activities));
@@ -81,7 +94,7 @@ export default function App() {
     } catch {
       // Ignore storage quota errors in demo mode
     }
-  }, [tasks, employees, activities, users, teams, projects]);
+  }, [user, tasks, employees, activities, users, teams, projects]);
 
   const toggleTheme = () => {
     setTheme((t) => (t === "light" ? "dark" : "light"));
@@ -99,8 +112,44 @@ export default function App() {
     setActivities((prev) => [entry, ...prev]);
   };
 
-  const handleAuthSuccess = (authUser) => {
-    setUser(authUser);
+  const handleLogin = ({ email, password }) => {
+    const result = authenticateDemoUser(email, password, users);
+    if (!result.ok) return result;
+    setUser(result.user);
+    setView("dashboard");
+    return result;
+  };
+
+  const handleRegister = ({ name, email, role }) => {
+    const id = `USR-${Date.now()}`;
+    const newUser = {
+      id,
+      name,
+      initials: name.slice(0, 2).toUpperCase(),
+      email,
+      role,
+      team: "WorkSphere UI",
+      status: "Active",
+    };
+    setUsers((prev) => [newUser, ...prev]);
+    if (role === "Employee") {
+      setEmployees((prev) => [
+        ...prev,
+        {
+          id,
+          name,
+          initials: newUser.initials,
+          email,
+          designation: "Team Member",
+          skills: ["React"],
+          status: "Active",
+          projects: ["WorkSphere UI"],
+          managerId: "USR-02",
+          joinedDate: todayISO(),
+        },
+      ]);
+    }
+    setUser({ id, name, email, role });
     setView("dashboard");
   };
 
@@ -113,20 +162,23 @@ export default function App() {
     setUser((prev) => (prev ? { ...prev, ...updates } : prev));
   };
 
-  // Task workflow handlers
+  // Task workflow handlers with strict transition & role validation
   const handleStartWork = (taskId) => {
-    const today = todayLabel();
+    const today = todayISO();
     setTasks((prev) =>
-      prev.map((t) =>
-        t.id === taskId && t.status === TASK_STATUS.TODO
-          ? { ...t, status: TASK_STATUS.IN_PROGRESS, lastUpdated: today }
-          : t
-      )
+      prev.map((t) => {
+        if (t.id !== taskId) return t;
+        if (!canTransitionTask(t.status, TASK_STATUS.IN_PROGRESS, user?.role)) {
+          return t;
+        }
+        return { ...t, status: TASK_STATUS.IN_PROGRESS, lastUpdated: today };
+      })
     );
   };
 
   const handleCreateTask = (data) => {
-    const today = todayLabel();
+    if (user?.role !== "Manager" && user?.role !== "Admin") return;
+    const today = todayISO();
     const emp = employees.find((e) => e.name === data.assignee);
     const newTask = {
       id: `WS-${100 + tasks.length + 1}`,
@@ -137,13 +189,15 @@ export default function App() {
       project: data.project,
       status: TASK_STATUS.TODO,
       priority: data.priority,
+      assigneeId: emp?.id || "USR-01",
       assignee: data.assignee,
+      assigneeEmail: emp?.email || "employee@worksphere.io",
       initials: emp?.initials || data.assignee.slice(0, 2).toUpperCase(),
+      managerId: user?.id || "USR-02",
       manager: user?.name || "Priya Sharma",
       managerEmail: user?.email || "manager@worksphere.io",
       assignedDate: today,
       dueDate: data.dueDate,
-      mine: data.assignee === "Arshdeep Singh",
       lastUpdated: today,
       managerFeedback: "",
       reviewDate: "",
@@ -152,60 +206,62 @@ export default function App() {
     setTasks((prev) => [newTask, ...prev]);
     pushActivity(
       "team",
-      "Manager",
+      user?.name || "Manager",
       newTask.title,
       `Assigned to ${newTask.assignee}`
     );
   };
 
   const handleSubmitWork = (taskId, submissionData) => {
-    const today = todayLabel();
+    const today = todayISO();
     const targetTask = tasks.find((t) => t.id === taskId);
-    setTasks((prev) =>
-      prev.map((t) => {
-        if (t.id !== taskId) return t;
-        if (
-          t.status === TASK_STATUS.SUBMITTED ||
-          t.status === TASK_STATUS.IN_REVIEW ||
-          t.status === TASK_STATUS.COMPLETED
-        ) {
-          return t;
-        }
-        return {
-          ...t,
-          status: TASK_STATUS.SUBMITTED,
-          lastUpdated: today,
-          submission: {
-            ...submissionData,
-            submittedAt: today,
-          },
-        };
-      })
-    );
-    if (targetTask) {
-      pushActivity(
-        "submitted",
-        targetTask.assignee,
-        targetTask.title,
-        "Submitted work for manager review"
-      );
+    if (!targetTask) return;
+    if (!canTransitionTask(targetTask.status, TASK_STATUS.SUBMITTED, user?.role)) {
+      return;
     }
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === taskId
+          ? {
+              ...t,
+              status: TASK_STATUS.SUBMITTED,
+              lastUpdated: today,
+              submission: {
+                ...submissionData,
+                submittedAt: today,
+              },
+            }
+          : t
+      )
+    );
+    pushActivity(
+      "submitted",
+      targetTask.assignee,
+      targetTask.title,
+      "Submitted work for manager review"
+    );
   };
 
   const handleOpenReview = (taskId) => {
-    const today = todayLabel();
+    const today = todayISO();
     setTasks((prev) =>
-      prev.map((t) =>
-        t.id === taskId && t.status === TASK_STATUS.SUBMITTED
-          ? { ...t, status: TASK_STATUS.IN_REVIEW, lastUpdated: today }
-          : t
-      )
+      prev.map((t) => {
+        if (t.id !== taskId) return t;
+        if (!canTransitionTask(t.status, TASK_STATUS.IN_REVIEW, user?.role)) {
+          return t;
+        }
+        return { ...t, status: TASK_STATUS.IN_REVIEW, lastUpdated: today };
+      })
     );
   };
 
   const handleApproveTask = (taskId, feedback) => {
-    const today = todayLabel();
+    const today = todayISO();
     const targetTask = tasks.find((t) => t.id === taskId);
+    if (!targetTask) return;
+    if (!canTransitionTask(targetTask.status, TASK_STATUS.COMPLETED, user?.role)) {
+      return;
+    }
     setTasks((prev) =>
       prev.map((t) =>
         t.id === taskId
@@ -219,19 +275,27 @@ export default function App() {
           : t
       )
     );
-    if (targetTask) {
-      pushActivity(
-        "approved",
-        "Manager",
-        targetTask.title,
-        `Approved submission by ${targetTask.assignee}`
-      );
-    }
+    pushActivity(
+      "approved",
+      user?.name || "Manager",
+      targetTask.title,
+      `Approved submission by ${targetTask.assignee}`
+    );
   };
 
   const handleRequestChanges = (taskId, feedback) => {
-    const today = todayLabel();
+    const today = todayISO();
     const targetTask = tasks.find((t) => t.id === taskId);
+    if (!targetTask) return;
+    if (
+      !canTransitionTask(
+        targetTask.status,
+        TASK_STATUS.CHANGES_REQUESTED,
+        user?.role
+      )
+    ) {
+      return;
+    }
     setTasks((prev) =>
       prev.map((t) =>
         t.id === taskId
@@ -245,28 +309,27 @@ export default function App() {
           : t
       )
     );
-    if (targetTask) {
-      pushActivity(
-        "changes",
-        "Manager",
-        targetTask.title,
-        `Requested changes for ${targetTask.assignee}`
-      );
-    }
+    pushActivity(
+      "changes",
+      user?.name || "Manager",
+      targetTask.title,
+      `Requested changes for ${targetTask.assignee}`
+    );
   };
 
-  // Manager Team handlers
+  // Manager Team handlers (scoped to logged-in manager's ID)
   const handleAddTeamMember = (employeeId) => {
+    if (user?.role !== "Manager") return;
     const emp = employees.find((e) => e.id === employeeId);
     setEmployees((prev) =>
       prev.map((e) =>
-        e.id === employeeId ? { ...e, managerId: "MGR-DEFAULT" } : e
+        e.id === employeeId ? { ...e, managerId: user.id } : e
       )
     );
     if (emp) {
       pushActivity(
         "team",
-        "Manager",
+        user.name || "Manager",
         emp.name,
         `Added ${emp.designation} to the team`
       );
@@ -383,7 +446,7 @@ export default function App() {
   if (view === "login") {
     return (
       <Login
-        onLogin={handleAuthSuccess}
+        onLogin={handleLogin}
         onGoRegister={() => setView("register")}
         onGoHome={() => setView("landing")}
         theme={theme}
@@ -395,7 +458,7 @@ export default function App() {
   if (view === "register") {
     return (
       <Register
-        onRegister={handleAuthSuccess}
+        onRegister={handleRegister}
         onGoLogin={() => setView("login")}
         onGoHome={() => setView("landing")}
         theme={theme}

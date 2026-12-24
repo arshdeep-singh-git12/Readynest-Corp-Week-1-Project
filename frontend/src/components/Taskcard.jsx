@@ -1,3 +1,4 @@
+import { formatDateLabel } from "../data/tasks";
 import StatusBadge from "./StatusBadge";
 import "./Taskcard.css";
 
@@ -24,7 +25,7 @@ export default function Taskcard({ task, onMoveStatus }) {
           <span className="task-avatar" aria-hidden="true">
             {task.initials}
           </span>
-          <span>{task.dueDate}</span>
+          <span>{formatDateLabel(task.dueDate)}</span>
         </div>
         <span className={`task-priority prio-${task.priority.toLowerCase()}`}>
           {task.priority}

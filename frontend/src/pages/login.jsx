@@ -1,12 +1,13 @@
 import { useState } from "react";
 import BrandLogo from "../components/BrandLogo";
+import { DEMO_ACCOUNTS } from "../services/authService";
 import "./login.css";
 
 const ROLES = ["Admin", "Manager", "Employee"];
 
 const ROLE_SUMMARIES = {
   Admin: {
-    email: "admin@worksphere.io",
+    email: DEMO_ACCOUNTS.Admin.email,
     title: "Admin Workspace",
     desc: "Full organization control",
     items: [
@@ -15,21 +16,21 @@ const ROLE_SUMMARIES = {
     ],
   },
   Manager: {
-    email: "manager@worksphere.io",
+    email: DEMO_ACCOUNTS.Manager.email,
     title: "Manager Workspace",
     desc: "Sprint & team execution",
     items: [
       "Create projects & assign team tasks",
-      "Track Kanban flow & sprint velocity",
+      "Review submissions & track team workload",
     ],
   },
   Employee: {
-    email: "employee@worksphere.io",
+    email: DEMO_ACCOUNTS.Employee.email,
     title: "Employee Workspace",
     desc: "Focused daily delivery",
     items: [
       "View assigned tasks & priorities",
-      "Move cards from To Do to Done",
+      "Submit work for review & track feedback",
     ],
   },
 };
@@ -44,9 +45,9 @@ export default function Login({
   const [form, setForm] = useState({
     email: "",
     password: "",
-    role: "Employee",
     remember: false,
   });
+  const [demoPreviewRole, setDemoPreviewRole] = useState("Employee");
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState("");
@@ -61,7 +62,7 @@ export default function Login({
     }
   };
 
-  const roleSummary = ROLE_SUMMARIES[form.role];
+  const roleSummary = ROLE_SUMMARIES[demoPreviewRole];
   const isDark = theme === "dark";
 
   const handleChange = (e) => {
@@ -70,23 +71,19 @@ export default function Login({
       ...prev,
       [name]: type === "checkbox" ? checked : value,
     }));
-    setErrors((prev) => ({ ...prev, [name]: "" }));
+    setErrors((prev) => ({ ...prev, [name]: "", auth: "" }));
     setNotice("");
   };
 
-  const handleRoleSelect = (role) => {
-    setForm((prev) => ({ ...prev, role }));
-    setNotice("");
-  };
-
-  const handleDemoFill = () => {
+  const handleDemoAccountSelect = (role) => {
+    setDemoPreviewRole(role);
     setForm((prev) => ({
       ...prev,
-      email: ROLE_SUMMARIES[prev.role].email,
+      email: ROLE_SUMMARIES[role].email,
       password: "Password@123",
     }));
     setErrors({});
-    setNotice(`Demo credentials filled for ${form.role}.`);
+    setNotice(`Demo account filled for ${role} (${ROLE_SUMMARIES[role].email}).`);
   };
 
   const validate = () => {
@@ -105,12 +102,14 @@ export default function Login({
     const found = validate();
     setErrors(found);
     if (Object.keys(found).length === 0) {
-      // Demo only: replace with a backend auth call later.
-      onLogin?.({
+      const result = onLogin?.({
         email: form.email.trim(),
-        role: form.role,
+        password: form.password,
         remember: form.remember,
       });
+      if (result && !result.ok) {
+        setErrors({ auth: result.error || "Sign in failed." });
+      }
     }
   };
 
@@ -217,21 +216,21 @@ export default function Login({
 
             <div className="role-section">
               <span className="field-label" id="role-group-label">
-                Role
+                Quick-fill demo account
               </span>
               <div
                 className="role-tabs"
-                role="radiogroup"
+                role="group"
                 aria-labelledby="role-group-label"
               >
                 {ROLES.map((r) => (
                   <button
                     key={r}
                     type="button"
-                    role="radio"
-                    aria-checked={form.role === r}
-                    className={`role-tab ${form.role === r ? "active" : ""}`}
-                    onClick={() => handleRoleSelect(r)}
+                    className={`role-tab ${
+                      demoPreviewRole === r ? "active" : ""
+                    }`}
+                    onClick={() => handleDemoAccountSelect(r)}
                   >
                     {r}
                   </button>
@@ -313,6 +312,12 @@ export default function Login({
               </button>
             </div>
 
+            {errors.auth && (
+              <p className="error" role="alert">
+                {errors.auth}
+              </p>
+            )}
+
             {notice && (
               <p className="demo-notice" role="status">
                 {notice}
@@ -320,15 +325,7 @@ export default function Login({
             )}
 
             <button type="submit" className="submit">
-              Sign in as {form.role}
-            </button>
-
-            <button
-              type="button"
-              className="demo-fill"
-              onClick={handleDemoFill}
-            >
-              Fill demo credentials ({form.role})
+              Sign in
             </button>
 
             {onGoRegister && (

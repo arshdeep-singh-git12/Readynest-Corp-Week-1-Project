@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { TASK_STATUS } from "../data/tasks";
+import { formatDateLabel, TASK_STATUS, todayISO } from "../data/tasks";
 import { ProjectModal } from "./AdminViews";
 import StatusBadge from "./StatusBadge";
 import "./ReviewViews.css";
@@ -54,7 +54,9 @@ export function ManagerProjectsView({
             <div key={proj.id} className="project-card">
               <div className="project-card-top">
                 <strong>{proj.name}</strong>
-                <span className="project-due">Due {proj.deadline}</span>
+                <span className="project-due">
+                  Due {formatDateLabel(proj.deadline)}
+                </span>
               </div>
               <span className="project-team">{proj.team}</span>
               <p className="ws-emp-card-desc">{proj.description}</p>
@@ -100,7 +102,7 @@ export function CreateTaskModal({ projects, employees, onClose, onCreate }) {
     project: projects[0]?.name || "WorkSphere UI",
     assignee: employees[0]?.name || "Arshdeep Singh",
     priority: "Medium",
-    dueDate: "Dec 30, 2026",
+    dueDate: todayISO(),
   });
   const [error, setError] = useState("");
 
@@ -191,7 +193,7 @@ export function CreateTaskModal({ projects, employees, onClose, onCreate }) {
               <label htmlFor="ct-due">Due Date</label>
               <input
                 id="ct-due"
-                type="text"
+                type="date"
                 value={form.dueDate}
                 onChange={(e) =>
                   setForm((p) => ({ ...p, dueDate: e.target.value }))
@@ -229,8 +231,8 @@ export function CreateTaskModal({ projects, employees, onClose, onCreate }) {
   );
 }
 
-export function ManagerReportsView({ tasks, employees }) {
-  const team = employees.filter((e) => e.managerId === "MGR-DEFAULT");
+export function ManagerReportsView({ tasks, employees, managerId }) {
+  const team = employees.filter((e) => e.managerId === managerId);
   const statuses = Object.values(TASK_STATUS);
 
   return (

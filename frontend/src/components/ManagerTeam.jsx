@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { isTaskOverdue, TASK_STATUS } from "../data/tasks";
+import { formatDateLabel, isTaskOverdue, TASK_STATUS } from "../data/tasks";
 import StatusBadge from "./StatusBadge";
 import "./ManagerTeam.css";
 
@@ -27,7 +27,7 @@ export default function ManagerTeam({
   employees,
   tasks,
   activities,
-  managerId = "MGR-DEFAULT",
+  managerId,
   onAddMember,
   onRemoveMember,
 }) {
@@ -234,7 +234,7 @@ export default function ManagerTeam({
                     <div>
                       <strong>{t.title}</strong>
                       <span className="td-task-sub">
-                        {t.project} · Due {t.dueDate}
+                        {t.project} · Due {formatDateLabel(t.dueDate)}
                         {isTaskOverdue(t) ? " (Overdue)" : ""}
                       </span>
                     </div>

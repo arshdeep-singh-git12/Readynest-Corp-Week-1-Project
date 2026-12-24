@@ -25,12 +25,34 @@ export const EMPLOYEE_STATUS_FILTERS = [
   TASK_STATUS.COMPLETED,
 ];
 
-const TODAY_TIME = new Date("Dec 24, 2026").getTime();
+export function formatDateLabel(dateStr) {
+  if (!dateStr) return "—";
+  const parsed = new Date(dateStr);
+  if (Number.isNaN(parsed.getTime())) return dateStr;
+  return parsed.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+export function todayISO() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
 
 export function isTaskOverdue(task) {
   if (task.status === TASK_STATUS.COMPLETED) return false;
-  const due = new Date(task.dueDate).getTime();
-  return !Number.isNaN(due) && due < TODAY_TIME;
+  if (!task.dueDate) return false;
+  const due = new Date(task.dueDate);
+  if (Number.isNaN(due.getTime())) return false;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  due.setHours(0, 0, 0, 0);
+  return due.getTime() < today.getTime();
 }
 
 export const ROLE_CONFIG = {
@@ -48,7 +70,7 @@ export const ROLE_CONFIG = {
     boardTitle: "Organization Overview",
   },
   Manager: {
-    subtitle: "Manage projects, assign tasks, review work, and track team progress.",
+    subtitle: "Manage your projects, assign tasks, review work, and track team progress.",
     navItems: [
       { label: "Overview", icon: "grid" },
       { label: "Projects", icon: "folder" },
@@ -74,12 +96,6 @@ export const ROLE_CONFIG = {
     boardTitle: "My Workspace",
   },
 };
-
-export const WORKSPACES = [
-  "Product / Main workspace",
-  "Design / Field notes",
-  "Engineering / Sprint 1",
-];
 
 export const INITIAL_USERS = [
   {
@@ -151,6 +167,7 @@ export const INITIAL_TEAMS = [
   {
     id: "TM-01",
     name: "WorkSphere UI",
+    managerId: "USR-02",
     manager: "Priya Sharma",
     members: ["Aarav Mehta", "Arshdeep Singh"],
     focus: "Frontend & Design System",
@@ -158,6 +175,7 @@ export const INITIAL_TEAMS = [
   {
     id: "TM-02",
     name: "Backend Core",
+    managerId: "USR-03",
     manager: "Meera Nair",
     members: ["Arshdeep Singh", "Rohan Verma"],
     focus: "Spring Boot REST APIs & Database",
@@ -165,6 +183,7 @@ export const INITIAL_TEAMS = [
   {
     id: "TM-03",
     name: "Security & Roles",
+    managerId: "USR-02",
     manager: "Priya Sharma",
     members: ["Sneha Kapoor"],
     focus: "Authentication & Role Guards",
@@ -176,8 +195,9 @@ export const INITIAL_PROJECTS = [
     id: "PRJ-01",
     name: "WorkSphere UI",
     team: "WorkSphere UI",
+    managerId: "USR-02",
     manager: "Priya Sharma",
-    deadline: "Dec 30, 2026",
+    deadline: "2027-01-10",
     status: "Active",
     description: "Responsive enterprise frontend with role-based dashboards and Kanban.",
   },
@@ -185,8 +205,9 @@ export const INITIAL_PROJECTS = [
     id: "PRJ-02",
     name: "Backend Core",
     team: "Backend Core",
+    managerId: "USR-03",
     manager: "Meera Nair",
-    deadline: "Jan 04, 2027",
+    deadline: "2027-01-15",
     status: "Active",
     description: "Spring Boot REST API, JPA entities, and database schema.",
   },
@@ -194,8 +215,9 @@ export const INITIAL_PROJECTS = [
     id: "PRJ-03",
     name: "Security & Roles",
     team: "Security & Roles",
+    managerId: "USR-02",
     manager: "Priya Sharma",
-    deadline: "Jan 08, 2027",
+    deadline: "2027-01-20",
     status: "Active",
     description: "Role-based access control for Admin, Manager, and Employee portals.",
   },
@@ -203,19 +225,19 @@ export const INITIAL_PROJECTS = [
 
 export const INITIAL_EMPLOYEES = [
   {
-    id: "EMP-01",
+    id: "USR-01",
     name: "Arshdeep Singh",
     initials: "AS",
-    email: "arshdeep.singh@worksphere.io",
+    email: "employee@worksphere.io",
     designation: "Full Stack Developer",
     skills: ["React", "Spring Boot", "PostgreSQL"],
     status: "Active",
-    projects: ["WorkSphere UI", "Backend Core", "Security & Roles"],
-    managerId: "MGR-DEFAULT",
-    joinedDate: "Oct 12, 2026",
+    projects: ["WorkSphere UI", "Security & Roles"],
+    managerId: "USR-02",
+    joinedDate: "2026-10-12",
   },
   {
-    id: "EMP-02",
+    id: "USR-04",
     name: "Aarav Mehta",
     initials: "AM",
     email: "aarav.mehta@worksphere.io",
@@ -223,23 +245,23 @@ export const INITIAL_EMPLOYEES = [
     skills: ["Figma", "React", "Accessibility"],
     status: "Active",
     projects: ["WorkSphere UI"],
-    managerId: "MGR-DEFAULT",
-    joinedDate: "Nov 02, 2026",
+    managerId: "USR-02",
+    joinedDate: "2026-11-02",
   },
   {
-    id: "EMP-03",
+    id: "USR-05",
     name: "Rohan Verma",
     initials: "RV",
     email: "rohan.verma@worksphere.io",
     designation: "QA Engineer",
     skills: ["Postman", "Playwright", "API Testing"],
     status: "Active",
-    projects: ["Backend Core", "WorkSphere UI"],
-    managerId: "MGR-DEFAULT",
-    joinedDate: "Nov 15, 2026",
+    projects: ["Backend Core"],
+    managerId: "USR-03",
+    joinedDate: "2026-11-15",
   },
   {
-    id: "EMP-04",
+    id: "USR-06",
     name: "Sneha Kapoor",
     initials: "SK",
     email: "sneha.kapoor@worksphere.io",
@@ -247,8 +269,8 @@ export const INITIAL_EMPLOYEES = [
     skills: ["Java", "Spring Security", "MySQL"],
     status: "On Leave",
     projects: ["Security & Roles"],
-    managerId: "MGR-DEFAULT",
-    joinedDate: "Sep 28, 2026",
+    managerId: "USR-02",
+    joinedDate: "2026-09-28",
   },
   {
     id: "EMP-05",
@@ -260,7 +282,7 @@ export const INITIAL_EMPLOYEES = [
     status: "Active",
     projects: ["WorkSphere UI"],
     managerId: null,
-    joinedDate: "Dec 01, 2026",
+    joinedDate: "2026-12-01",
   },
   {
     id: "EMP-06",
@@ -272,7 +294,7 @@ export const INITIAL_EMPLOYEES = [
     status: "Active",
     projects: ["Backend Core"],
     managerId: null,
-    joinedDate: "Dec 05, 2026",
+    joinedDate: "2026-12-05",
   },
 ];
 
@@ -296,7 +318,7 @@ export const INITIAL_ACTIVITIES = [
   {
     id: "ACT-3",
     type: "changes",
-    actor: "Manager",
+    actor: "Priya Sharma",
     target: "Configure role access rules",
     detail: "Requested changes for Arshdeep Singh",
     timestamp: "Dec 23, 2026 · 04:15 PM",
@@ -304,7 +326,7 @@ export const INITIAL_ACTIVITIES = [
   {
     id: "ACT-4",
     type: "approved",
-    actor: "Manager",
+    actor: "Meera Nair",
     target: "Finalize database ER diagram",
     detail: "Completed submission by Arshdeep Singh",
     timestamp: "Dec 22, 2026 · 05:20 PM",
@@ -321,14 +343,16 @@ export const INITIAL_TASKS = [
     project: "WorkSphere UI",
     status: TASK_STATUS.TODO,
     priority: "High",
+    assigneeId: "USR-01",
     assignee: "Arshdeep Singh",
+    assigneeEmail: "employee@worksphere.io",
     initials: "AS",
+    managerId: "USR-02",
     manager: "Priya Sharma",
     managerEmail: "priya.sharma@worksphere.io",
-    assignedDate: "Dec 20, 2026",
-    dueDate: "Dec 28, 2026",
-    mine: true,
-    lastUpdated: "Dec 20, 2026",
+    assignedDate: "2026-12-20",
+    dueDate: "2026-12-28",
+    lastUpdated: "2026-12-20",
     managerFeedback: "",
     reviewDate: "",
     submission: null,
@@ -342,14 +366,16 @@ export const INITIAL_TASKS = [
     project: "Backend Core",
     status: TASK_STATUS.IN_PROGRESS,
     priority: "High",
+    assigneeId: "USR-01",
     assignee: "Arshdeep Singh",
+    assigneeEmail: "employee@worksphere.io",
     initials: "AS",
+    managerId: "USR-03",
     manager: "Meera Nair",
     managerEmail: "meera.nair@worksphere.io",
-    assignedDate: "Dec 19, 2026",
-    dueDate: "Dec 27, 2026",
-    mine: true,
-    lastUpdated: "Dec 23, 2026",
+    assignedDate: "2026-12-19",
+    dueDate: "2026-12-27",
+    lastUpdated: "2026-12-23",
     managerFeedback: "",
     reviewDate: "",
     submission: null,
@@ -360,17 +386,19 @@ export const INITIAL_TASKS = [
     description:
       "Document request/response payloads, error codes, and example curl snippets for all task endpoints.",
     category: "Documentation",
-    project: "Backend Core",
+    project: "WorkSphere UI",
     status: TASK_STATUS.SUBMITTED,
     priority: "Medium",
+    assigneeId: "USR-01",
     assignee: "Arshdeep Singh",
+    assigneeEmail: "employee@worksphere.io",
     initials: "AS",
-    manager: "Meera Nair",
-    managerEmail: "meera.nair@worksphere.io",
-    assignedDate: "Dec 18, 2026",
-    dueDate: "Dec 26, 2026",
-    mine: true,
-    lastUpdated: "Dec 24, 2026",
+    managerId: "USR-02",
+    manager: "Priya Sharma",
+    managerEmail: "priya.sharma@worksphere.io",
+    assignedDate: "2026-12-18",
+    dueDate: "2026-12-26",
+    lastUpdated: "2026-12-24",
     managerFeedback: "",
     reviewDate: "",
     submission: {
@@ -383,7 +411,7 @@ export const INITIAL_TASKS = [
         { name: "api-endpoints-v1.pdf", size: "420 KB", type: "application/pdf" },
       ],
       comments: "Ready for review. Added error code table at the bottom.",
-      submittedAt: "Dec 24, 2026",
+      submittedAt: "2026-12-24",
     },
   },
   {
@@ -395,17 +423,19 @@ export const INITIAL_TASKS = [
     project: "Security & Roles",
     status: TASK_STATUS.CHANGES_REQUESTED,
     priority: "High",
+    assigneeId: "USR-01",
     assignee: "Arshdeep Singh",
+    assigneeEmail: "employee@worksphere.io",
     initials: "AS",
+    managerId: "USR-02",
     manager: "Priya Sharma",
     managerEmail: "priya.sharma@worksphere.io",
-    assignedDate: "Dec 16, 2026",
-    dueDate: "Dec 23, 2026",
-    mine: true,
-    lastUpdated: "Dec 23, 2026",
+    assignedDate: "2026-12-16",
+    dueDate: "2026-12-22",
+    lastUpdated: "2026-12-23",
     managerFeedback:
       "Please add a guard preventing Employees from approving their own tasks and include a screenshot of the role matrix.",
-    reviewDate: "Dec 23, 2026",
+    reviewDate: "2026-12-23",
     submission: {
       workDescription:
         "Implemented role-based navigation and dashboard separation for Admin, Manager, and Employee.",
@@ -414,7 +444,7 @@ export const INITIAL_TASKS = [
       liveUrl: "",
       files: [{ name: "role-access-notes.md", size: "18 KB", type: "text/markdown" }],
       comments: "Initial role configuration submitted.",
-      submittedAt: "Dec 22, 2026",
+      submittedAt: "2026-12-22",
     },
   },
   {
@@ -426,17 +456,19 @@ export const INITIAL_TASKS = [
     project: "Backend Core",
     status: TASK_STATUS.COMPLETED,
     priority: "Medium",
+    assigneeId: "USR-01",
     assignee: "Arshdeep Singh",
+    assigneeEmail: "employee@worksphere.io",
     initials: "AS",
+    managerId: "USR-03",
     manager: "Meera Nair",
     managerEmail: "meera.nair@worksphere.io",
-    assignedDate: "Dec 14, 2026",
-    dueDate: "Dec 22, 2026",
-    mine: true,
-    lastUpdated: "Dec 22, 2026",
+    assignedDate: "2026-12-14",
+    dueDate: "2026-12-22",
+    lastUpdated: "2026-12-22",
     managerFeedback:
       "Clean normalization and clear foreign key relationships. Approved!",
-    reviewDate: "Dec 22, 2026",
+    reviewDate: "2026-12-22",
     submission: {
       workDescription:
         "Created full ER diagram covering users, roles, teams, projects, and task submissions.",
@@ -447,7 +479,7 @@ export const INITIAL_TASKS = [
         { name: "worksphere-er-diagram.png", size: "680 KB", type: "image/png" },
       ],
       comments: "Exported high-res diagram.",
-      submittedAt: "Dec 21, 2026",
+      submittedAt: "2026-12-21",
     },
   },
   {
@@ -459,14 +491,16 @@ export const INITIAL_TASKS = [
     project: "WorkSphere UI",
     status: TASK_STATUS.IN_REVIEW,
     priority: "Low",
+    assigneeId: "USR-04",
     assignee: "Aarav Mehta",
+    assigneeEmail: "aarav.mehta@worksphere.io",
     initials: "AM",
+    managerId: "USR-02",
     manager: "Priya Sharma",
     managerEmail: "priya.sharma@worksphere.io",
-    assignedDate: "Dec 18, 2026",
-    dueDate: "Dec 29, 2026",
-    mine: false,
-    lastUpdated: "Dec 24, 2026",
+    assignedDate: "2026-12-18",
+    dueDate: "2026-12-29",
+    lastUpdated: "2026-12-24",
     managerFeedback: "",
     reviewDate: "",
     submission: {
@@ -477,7 +511,7 @@ export const INITIAL_TASKS = [
       liveUrl: "https://worksphere-mobile-audit.vercel.app",
       files: [{ name: "a11y-checklist.csv", size: "24 KB", type: "text/csv" }],
       comments: "All WCAG AA checks passed.",
-      submittedAt: "Dec 24, 2026",
+      submittedAt: "2026-12-24",
     },
   },
   {
@@ -489,14 +523,16 @@ export const INITIAL_TASKS = [
     project: "Backend Core",
     status: TASK_STATUS.IN_PROGRESS,
     priority: "Medium",
+    assigneeId: "USR-05",
     assignee: "Rohan Verma",
+    assigneeEmail: "rohan.verma@worksphere.io",
     initials: "RV",
+    managerId: "USR-03",
     manager: "Meera Nair",
     managerEmail: "meera.nair@worksphere.io",
-    assignedDate: "Dec 17, 2026",
-    dueDate: "Dec 22, 2026",
-    mine: false,
-    lastUpdated: "Dec 23, 2026",
+    assignedDate: "2026-12-17",
+    dueDate: "2026-12-22",
+    lastUpdated: "2026-12-23",
     managerFeedback: "",
     reviewDate: "",
     submission: null,
@@ -510,23 +546,25 @@ export const INITIAL_TASKS = [
     project: "WorkSphere UI",
     status: TASK_STATUS.COMPLETED,
     priority: "Low",
+    assigneeId: "USR-04",
     assignee: "Aarav Mehta",
+    assigneeEmail: "aarav.mehta@worksphere.io",
     initials: "AM",
+    managerId: "USR-02",
     manager: "Priya Sharma",
     managerEmail: "priya.sharma@worksphere.io",
-    assignedDate: "Dec 15, 2026",
-    dueDate: "Dec 21, 2026",
-    mine: false,
-    lastUpdated: "Dec 21, 2026",
+    assignedDate: "2026-12-15",
+    dueDate: "2026-12-21",
+    lastUpdated: "2026-12-21",
     managerFeedback: "Great contrast ratios across both themes.",
-    reviewDate: "Dec 21, 2026",
+    reviewDate: "2026-12-21",
     submission: {
       workDescription: "Tested all badge and card combinations in light and dark mode.",
       githubUrl: "",
       liveUrl: "",
       files: [],
       comments: "Passed all checks.",
-      submittedAt: "Dec 20, 2026",
+      submittedAt: "2026-12-20",
     },
   },
   {
@@ -538,14 +576,16 @@ export const INITIAL_TASKS = [
     project: "Security & Roles",
     status: TASK_STATUS.TODO,
     priority: "High",
+    assigneeId: "USR-06",
     assignee: "Sneha Kapoor",
+    assigneeEmail: "sneha.kapoor@worksphere.io",
     initials: "SK",
+    managerId: "USR-02",
     manager: "Priya Sharma",
     managerEmail: "priya.sharma@worksphere.io",
-    assignedDate: "Dec 20, 2026",
-    dueDate: "Dec 28, 2026",
-    mine: false,
-    lastUpdated: "Dec 20, 2026",
+    assignedDate: "2026-12-20",
+    dueDate: "2026-12-28",
+    lastUpdated: "2026-12-20",
     managerFeedback: "",
     reviewDate: "",
     submission: null,

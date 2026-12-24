@@ -74,13 +74,38 @@ export default function Dashboard({
     .slice(0, 2)
     .toUpperCase();
 
-  const pendingReviewsCount = tasks.filter(
+  // Scope projects & tasks by role
+  const scopedProjects =
+    user.role === "Manager"
+      ? projects.filter(
+          (p) =>
+            p.managerId === user.id ||
+            p.manager?.toLowerCase() === user.name?.toLowerCase()
+        )
+      : projects;
+
+  const managerProjectNames = new Set(scopedProjects.map((p) => p.name));
+
+  const roleTasks =
+    user.role === "Employee"
+      ? tasks.filter(
+          (t) =>
+            t.assigneeId === user.id ||
+            t.assigneeEmail?.toLowerCase() === user.email?.toLowerCase()
+        )
+      : user.role === "Manager"
+      ? tasks.filter(
+          (t) =>
+            t.managerId === user.id ||
+            t.managerEmail?.toLowerCase() === user.email?.toLowerCase() ||
+            managerProjectNames.has(t.project)
+        )
+      : tasks;
+
+  const pendingReviewsCount = roleTasks.filter(
     (t) =>
       t.status === TASK_STATUS.SUBMITTED || t.status === TASK_STATUS.IN_REVIEW
   ).length;
-
-  const roleTasks =
-    user.role === "Employee" ? tasks.filter((t) => t.mine) : tasks;
 
   const projectTasks =
     activeProject === "ALL"
@@ -141,13 +166,13 @@ export default function Dashboard({
         ]
       : user.role === "Manager"
       ? [
-          { label: "Active Projects", value: String(projects.length), accent: "blue" },
-          { label: "Total Tasks", value: String(tasks.length), accent: "slate" },
+          { label: "Active Projects", value: String(scopedProjects.length), accent: "blue" },
+          { label: "Team Tasks", value: String(roleTasks.length), accent: "slate" },
           { label: "Pending Reviews", value: String(pendingReviewsCount), accent: "teal" },
           {
             label: "Completed",
             value: String(
-              tasks.filter((t) => t.status === TASK_STATUS.COMPLETED).length
+              roleTasks.filter((t) => t.status === TASK_STATUS.COMPLETED).length
             ),
             accent: "emerald",
           },
@@ -195,7 +220,7 @@ export default function Dashboard({
         navItems={roleConfig.navItems}
         activeNav={activeNav}
         onSelectNav={handleNavChange}
-        projects={projects}
+        projects={scopedProjects}
         activeProject={activeProject}
         onSelectProject={(projName) => {
           setActiveProject(projName);
@@ -372,7 +397,7 @@ export default function Dashboard({
             />
           ) : user.role === "Admin" && activeNav === "All Projects" ? (
             <AdminProjectsView
-              projects={projects}
+              projects={scopedProjects}
               teams={teams}
               tasks={tasks}
               onSaveProject={(id, data) => {
@@ -404,7 +429,7 @@ export default function Dashboard({
               onSelectTask={setSelectedTaskId}
             />
           ) : user.role === "Employee" && activeNav === "Team" ? (
-            <EmployeeTeam employees={employees} />
+            <EmployeeTeam employees={employees} user={user} />
           ) : user.role === "Manager" && reviewTask ? (
             <ManagerReviewDetail
               task={reviewTask}
@@ -414,11 +439,11 @@ export default function Dashboard({
             />
           ) : user.role === "Manager" && activeNav === "Projects" ? (
             <ManagerProjectsView
-              projects={projects}
-              teams={teams}
-              tasks={tasks}
+              projects={scopedProjects}
+              teams={teams.filter((t) => t.managerId === user.id)}
+              tasks={roleTasks}
               onSaveProject={(id, data) => {
-                onSaveProject(id, data);
+                onSaveProject(id, { ...data, managerId: user.id, manager: user.name });
                 setNotice(id ? "Project updated." : "Project created.");
               }}
               onOpenCreateTask={() => setShowCreateTaskModal(true)}
@@ -433,8 +458,9 @@ export default function Dashboard({
           ) : user.role === "Manager" && activeNav === "Team" ? (
             <ManagerTeam
               employees={employees}
-              tasks={tasks}
+              tasks={roleTasks}
               activities={activities}
+              managerId={user.id}
               onAddMember={(id) => {
                 onAddTeamMember(id);
                 setNotice("Employee added to your team.");
@@ -445,7 +471,11 @@ export default function Dashboard({
               }}
             />
           ) : user.role === "Manager" && activeNav === "Reports" ? (
-            <ManagerReportsView tasks={tasks} employees={employees} />
+            <ManagerReportsView
+              tasks={roleTasks}
+              employees={employees}
+              managerId={user.id}
+            />
           ) : (
             <>
               <section className="stats-grid" aria-label="Workspace summary">
@@ -489,8 +519,8 @@ export default function Dashboard({
 
       {showCreateTaskModal && (
         <CreateTaskModal
-          projects={projects}
-          employees={employees}
+          projects={scopedProjects}
+          employees={employees.filter((e) => e.managerId === user.id)}
           onClose={() => setShowCreateTaskModal(false)}
           onCreate={(data) => {
             onCreateTask(data);

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { TASK_STATUS } from "../data/tasks";
+import { formatDateLabel, TASK_STATUS, todayISO } from "../data/tasks";
 import StatusBadge from "./StatusBadge";
 import "./ReviewViews.css";
 
@@ -475,7 +475,9 @@ export function AdminProjectsView({
             <div key={proj.id} className="project-card">
               <div className="project-card-top">
                 <strong>{proj.name}</strong>
-                <span className="project-due">Due {proj.deadline}</span>
+                <span className="project-due">
+                  Due {formatDateLabel(proj.deadline)}
+                </span>
               </div>
               <span className="project-team">
                 {proj.team} · Mgr: {proj.manager}
@@ -520,8 +522,9 @@ export function ProjectModal({ initial, teams, onClose, onSave }) {
   const [form, setForm] = useState({
     name: initial?.name || "",
     team: initial?.team || teams[0]?.name || "WorkSphere UI",
+    managerId: initial?.managerId || teams[0]?.managerId || "USR-02",
     manager: initial?.manager || teams[0]?.manager || "Priya Sharma",
-    deadline: initial?.deadline || "Jan 15, 2027",
+    deadline: initial?.deadline || todayISO(),
     description: initial?.description || "",
   });
 
@@ -562,6 +565,7 @@ export function ProjectModal({ initial, teams, onClose, onSave }) {
                   setForm((p) => ({
                     ...p,
                     team: e.target.value,
+                    managerId: t?.managerId || p.managerId,
                     manager: t?.manager || p.manager,
                   }));
                 }}
@@ -577,7 +581,7 @@ export function ProjectModal({ initial, teams, onClose, onSave }) {
               <label htmlFor="p-due">Deadline</label>
               <input
                 id="p-due"
-                type="text"
+                type="date"
                 value={form.deadline}
                 onChange={(e) =>
                   setForm((p) => ({ ...p, deadline: e.target.value }))

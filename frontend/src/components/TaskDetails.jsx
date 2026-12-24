@@ -1,4 +1,4 @@
-import { TASK_STATUS } from "../data/tasks";
+import { formatDateLabel, isTaskOverdue, TASK_STATUS } from "../data/tasks";
 import StatusBadge from "./StatusBadge";
 import "./ReviewViews.css";
 
@@ -8,10 +8,9 @@ export default function TaskDetails({
   onStartWork,
   onOpenSubmitModal,
 }) {
-  const canSubmit =
-    task.status === TASK_STATUS.TODO ||
-    task.status === TASK_STATUS.IN_PROGRESS ||
-    task.status === TASK_STATUS.CHANGES_REQUESTED;
+  const canStartWork = task.status === TASK_STATUS.TODO;
+  const canStartRework = task.status === TASK_STATUS.CHANGES_REQUESTED;
+  const canSubmit = task.status === TASK_STATUS.IN_PROGRESS;
 
   const isLocked =
     task.status === TASK_STATUS.SUBMITTED ||
@@ -26,13 +25,23 @@ export default function TaskDetails({
         </button>
 
         <div className="ws-detail-actions">
-          {task.status === TASK_STATUS.TODO && (
+          {canStartWork && (
             <button
               type="button"
-              className="ws-btn-secondary"
+              className="primary-dark-btn"
               onClick={() => onStartWork(task.id)}
             >
               Start Working
+            </button>
+          )}
+
+          {canStartRework && (
+            <button
+              type="button"
+              className="primary-dark-btn"
+              onClick={() => onStartWork(task.id)}
+            >
+              Start Rework (Move to In Progress)
             </button>
           )}
 
@@ -42,9 +51,7 @@ export default function TaskDetails({
               className="primary-dark-btn"
               onClick={onOpenSubmitModal}
             >
-              {task.status === TASK_STATUS.CHANGES_REQUESTED
-                ? "Resubmit for Review"
-                : "Submit for Review"}
+              {task.submission ? "Resubmit for Review" : "Submit for Review"}
             </button>
           )}
 
@@ -66,6 +73,9 @@ export default function TaskDetails({
             <span className={`task-priority prio-${task.priority.toLowerCase()}`}>
               {task.priority} Priority
             </span>
+            {isTaskOverdue(task) && (
+              <span className="ws-status-badge tone-changes">Overdue</span>
+            )}
           </div>
           <h2>{task.title}</h2>
           <p className="ws-detail-desc">{task.description}</p>
@@ -78,11 +88,11 @@ export default function TaskDetails({
           </div>
           <div className="ws-info-item">
             <span>Assigned Date</span>
-            <strong>{task.assignedDate}</strong>
+            <strong>{formatDateLabel(task.assignedDate)}</strong>
           </div>
           <div className="ws-info-item">
             <span>Due Date</span>
-            <strong>{task.dueDate}</strong>
+            <strong>{formatDateLabel(task.dueDate)}</strong>
           </div>
           <div className="ws-info-item">
             <span>Assigned Manager</span>
@@ -105,7 +115,9 @@ export default function TaskDetails({
                 : "Manager Feedback"}
             </strong>
             <p>{task.managerFeedback}</p>
-            {task.reviewDate && <small>Reviewed on {task.reviewDate}</small>}
+            {task.reviewDate && (
+              <small>Reviewed on {formatDateLabel(task.reviewDate)}</small>
+            )}
           </div>
         )}
 
@@ -113,7 +125,9 @@ export default function TaskDetails({
           <div className="ws-prev-submission">
             <div className="ws-prev-head">
               <h3>Submission Details</h3>
-              <span>Submitted on {task.submission.submittedAt}</span>
+              <span>
+                Submitted on {formatDateLabel(task.submission.submittedAt)}
+              </span>
             </div>
             <p className="ws-prev-desc">{task.submission.workDescription}</p>
 
@@ -165,4 +179,3 @@ export default function TaskDetails({
     </section>
   );
 }
-
