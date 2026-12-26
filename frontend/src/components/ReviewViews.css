@@ -631,6 +631,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
+  min-width: 0;
 }
 
 .ws-field label {
@@ -644,8 +645,11 @@
 }
 
 .ws-field input,
-.ws-field textarea {
+.ws-field textarea,
+.ws-field select {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding: 0.6rem 0.8rem;
   font: inherit;
   font-size: 0.86rem;
@@ -834,6 +838,7 @@
 [data-theme="dark"] .ws-filter-group select,
 [data-theme="dark"] .ws-field input,
 [data-theme="dark"] .ws-field textarea,
+[data-theme="dark"] .ws-field select,
 [data-theme="dark"] .ws-btn-secondary,
 [data-theme="dark"] .ws-modal-close,
 [data-theme="dark"] .ws-file-btn,

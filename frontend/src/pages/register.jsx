@@ -16,6 +16,7 @@ export default function Register({
   });
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [localTheme, setLocalTheme] = useState("light");
 
   const theme = controlledTheme ?? localTheme;
@@ -49,18 +50,23 @@ export default function Register({
     return found;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const found = validate();
     setErrors(found);
-    if (Object.keys(found).length === 0) {
-      const result = onRegister?.({
-        name: form.name.trim(),
-        email: form.email.trim(),
-        password: form.password,
-      });
-      if (result && !result.ok) {
-        setErrors({ email: result.error });
+    if (Object.keys(found).length === 0 && !isSubmitting) {
+      setIsSubmitting(true);
+      try {
+        const result = await onRegister?.({
+          name: form.name.trim(),
+          email: form.email.trim(),
+          password: form.password,
+        });
+        if (result && !result.ok) {
+          setErrors({ email: result.error });
+        }
+      } finally {
+        setIsSubmitting(false);
       }
     }
   };
@@ -196,8 +202,8 @@ export default function Register({
               )}
             </div>
 
-            <button type="submit" className="submit">
-              Create Employee account
+            <button type="submit" className="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Creating account..." : "Create Employee account"}
             </button>
 
             <p className="auth-switch">

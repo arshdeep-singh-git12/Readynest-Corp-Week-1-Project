@@ -5,6 +5,7 @@ import TaskDetails from "../components/TaskDetails";
 import SubmitWorkModal from "../components/SubmitWorkModal";
 import ProfileSettings from "../components/ProfileSettings";
 import Toast from "../components/Toast";
+import Avatar from "../components/Avatar";
 import {
   EmployeeMyTasks,
   EmployeeSubmissionHistory,
@@ -38,6 +39,8 @@ export default function Dashboard({
   teams,
   projects,
   activities,
+  notifications = [],
+  onMarkNotificationsRead,
   onUpdateProfile,
   onStartWork,
   onCreateTask,
@@ -75,9 +78,6 @@ export default function Dashboard({
   const [createTaskProject, setCreateTaskProject] = useState(null); // null | string
 
   const isDark = theme === "dark";
-  const initials = (user.name || user.email || "WS")
-    .slice(0, 2)
-    .toUpperCase();
 
   // Scope projects & tasks by role
   const scopedProjects =
@@ -269,8 +269,14 @@ export default function Dashboard({
           <div className="topbar-right" style={{ position: "relative" }}>
             <button
               type="button"
-              className="icon-circle-btn"
-              onClick={() => setShowNotifications((s) => !s)}
+              className="icon-circle-btn bell-btn"
+              onClick={() => {
+                const next = !showNotifications;
+                setShowNotifications(next);
+                if (next && onMarkNotificationsRead) {
+                  onMarkNotificationsRead();
+                }
+              }}
               aria-expanded={showNotifications}
               aria-label="Notifications"
             >
@@ -278,12 +284,15 @@ export default function Dashboard({
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
                 <path d="M13.73 21a2 2 0 0 1-3.46 0" />
               </svg>
+              {notifications.some((n) => !n.read) && (
+                <span className="bell-dot" aria-hidden="true" />
+              )}
             </button>
 
             {showNotifications && (
               <div className="notif-popover" role="region" aria-label="Notifications">
                 <div className="notif-head">
-                  <strong>Recent Notifications</strong>
+                  <strong>Notifications</strong>
                   <button
                     type="button"
                     className="dash-notice-close"
@@ -292,14 +301,20 @@ export default function Dashboard({
                     ✕
                   </button>
                 </div>
-                <ul className="notif-list">
-                  {activities.slice(0, 4).map((act) => (
-                    <li key={act.id}>
-                      <strong>{act.actor}</strong> · {act.target}
-                      <span>{act.detail}</span>
-                    </li>
-                  ))}
-                </ul>
+                {notifications.length === 0 ? (
+                  <p className="ws-muted" style={{ margin: 0 }}>
+                    You are all caught up.
+                  </p>
+                ) : (
+                  <ul className="notif-list">
+                    {notifications.slice(0, 5).map((n) => (
+                      <li key={n.id}>
+                        <strong>{n.title}</strong>
+                        <span>{n.detail}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             )}
 
@@ -324,12 +339,17 @@ export default function Dashboard({
 
             <button
               type="button"
-              className="topbar-avatar"
               title={`${user.email} · Profile & Settings`}
               onClick={() => handleNavChange("Profile & Settings")}
-              style={{ border: 0, cursor: "pointer" }}
+              style={{
+                padding: 0,
+                border: 0,
+                background: "transparent",
+                borderRadius: "50%",
+                cursor: "pointer",
+              }}
             >
-              {initials}
+              <Avatar user={user} size="md" />
             </button>
           </div>
         </header>
@@ -532,7 +552,9 @@ export default function Dashboard({
       {createTaskProject !== null && (
         <CreateTaskModal
           projects={scopedProjects}
-          employees={employees.filter((e) => e.managerId === user.id)}
+          employees={employees.filter(
+            (e) => e.managerId === user.id && e.status === "Active"
+          )}
           defaultProject={createTaskProject}
           onClose={() => setCreateTaskProject(null)}
           onCreate={(data) => {

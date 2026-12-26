@@ -119,6 +119,20 @@
   background: #f1f5f9;
 }
 
+.bell-btn {
+  position: relative;
+}
+
+.bell-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2563eb;
+}
+
 .topbar-avatar {
   display: inline-grid;
   place-items: center;

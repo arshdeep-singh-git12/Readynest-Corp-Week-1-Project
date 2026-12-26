@@ -1,7 +1,14 @@
 import { useEffect, useState } from "react";
 import { formatDateLabel, STATUS_META, TASK_STATUS } from "../data/tasks";
+import { getToken } from "../services/api";
 import StatusBadge from "./StatusBadge";
 import "./ReviewViews.css";
+
+function authFileUrl(url) {
+  if (!url) return "";
+  const token = getToken();
+  return token ? `${url}?token=${encodeURIComponent(token)}` : url;
+}
 
 export function ManagerPendingReviews({ tasks, onViewSubmission }) {
   const [projectFilter, setProjectFilter] = useState("ALL");
@@ -298,7 +305,7 @@ export function ManagerReviewDetail({
                           </button>
                           {file.url && (
                             <a
-                              href={file.url}
+                              href={authFileUrl(file.url)}
                               download={file.name}
                               className="ws-file-btn"
                             >
@@ -349,18 +356,34 @@ export function ManagerReviewDetail({
               previewFile.type?.startsWith("image/") &&
               !previewError ? (
                 <img
-                  src={previewFile.url}
+                  src={authFileUrl(previewFile.url)}
                   alt={previewFile.name}
                   className="ws-preview-img"
                   onError={() => setPreviewError(true)}
                 />
+              ) : previewFile.url && !previewError ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+                  <p className="ws-muted">
+                    Deliverable: <strong>{previewFile.name}</strong> (
+                    {previewFile.size}).
+                  </p>
+                  <a
+                    href={authFileUrl(previewFile.url)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="ws-ext-link"
+                    style={{ width: "fit-content" }}
+                  >
+                    Open / Download File ↗
+                  </a>
+                </div>
               ) : (
                 <p className="ws-muted">
                   Deliverable: <strong>{previewFile.name}</strong> (
                   {previewFile.size}).{" "}
                   {previewError
-                    ? "The temporary session preview URL has expired after reload."
-                    : "Inline preview is available for newly uploaded images; full file storage will connect to the backend."}
+                    ? "Could not load file from server."
+                    : "No file URL stored for this legacy demo attachment."}
                 </p>
               )}
             </div>

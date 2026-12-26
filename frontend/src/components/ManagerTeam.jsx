@@ -4,7 +4,9 @@ import StatusBadge from "./StatusBadge";
 import "./ManagerTeam.css";
 
 function computeEmployeeMetrics(employee, tasks) {
-  const empTasks = tasks.filter((t) => t.assignee === employee.name);
+  const empTasks = tasks.filter(
+    (t) => t.assigneeId === employee.id || t.assignee === employee.name
+  );
   const completed = empTasks.filter(
     (t) => t.status === TASK_STATUS.COMPLETED
   ).length;
@@ -13,8 +15,15 @@ function computeEmployeeMetrics(employee, tasks) {
   const completionRate =
     empTasks.length > 0 ? Math.round((completed / empTasks.length) * 100) : 0;
 
+  const taskProjects = [...new Set(empTasks.map((t) => t.project).filter(Boolean))];
+  const projects =
+    taskProjects.length > 0
+      ? taskProjects
+      : employee.projects || (employee.team ? [employee.team] : []);
+
   return {
     tasks: empTasks,
+    projects,
     assigned: empTasks.length,
     completed,
     pending,
@@ -94,11 +103,11 @@ export default function ManagerTeam({
 
   const designations = [
     "ALL",
-    ...new Set(teamMembers.map((e) => e.designation)),
+    ...new Set(teamMembers.map((e) => e.designation).filter(Boolean)),
   ];
   const projects = [
     "ALL",
-    ...new Set(teamMembers.flatMap((e) => e.projects)),
+    ...new Set(enrichedMembers.flatMap((m) => m.metrics.projects || [])),
   ];
 
   const filteredMembers = enrichedMembers.filter((m) => {
@@ -117,7 +126,10 @@ export default function ManagerTeam({
     ) {
       return false;
     }
-    if (projectFilter !== "ALL" && !m.projects.includes(projectFilter)) {
+    if (
+      projectFilter !== "ALL" &&
+      !(m.metrics.projects || []).includes(projectFilter)
+    ) {
       return false;
     }
     if (statusFilter !== "ALL" && m.status !== statusFilter) {
@@ -213,7 +225,7 @@ export default function ManagerTeam({
           <div className="team-projects-strip">
             <span className="ws-sub-label">Assigned Projects</span>
             <div className="emp-skills-row">
-              {selectedEmployee.projects.map((p) => (
+              {(metrics.projects || []).map((p) => (
                 <span key={p} className="ws-project-chip">
                   {p}
                 </span>
@@ -420,7 +432,7 @@ export default function ManagerTeam({
                   </div>
 
                   <div className="emp-skills-row">
-                    {member.skills.map((skill) => (
+                    {(member.skills || []).map((skill) => (
                       <span key={skill} className="emp-skill-tag">
                         {skill}
                       </span>
@@ -429,7 +441,11 @@ export default function ManagerTeam({
 
                   <div className="member-projects-line">
                     <span>Projects:</span>{" "}
-                    <strong>{member.projects.join(", ")}</strong>
+                    <strong>
+                      {(metrics.projects || []).length > 0
+                        ? metrics.projects.join(", ")
+                        : "Unassigned"}
+                    </strong>
                   </div>
 
                   {/* 5. Workload summary inside card */}

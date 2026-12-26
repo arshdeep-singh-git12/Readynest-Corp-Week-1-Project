@@ -1,15 +1,19 @@
-
 package worksphere.controller;
 
-import worksphere.entity.Task;
-import worksphere.service.TaskService;
-
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import worksphere.dto.WorkspaceDtos.TaskDto;
+import worksphere.entity.Task;
+import worksphere.exception.ApiException;
+import worksphere.service.DtoMapper;
+import worksphere.service.TaskService;
+import org.springframework.http.HttpStatus;
+
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/tasks")
-@CrossOrigin(origins = "http://localhost:5173")
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
 public class TaskController {
 
     private final TaskService taskService;
@@ -18,34 +22,28 @@ public class TaskController {
         this.taskService = taskService;
     }
 
-    // Get all tasks
     @GetMapping
-    public List<Task> getAllTasks() {
-        return taskService.getAllTasks();
+    public List<TaskDto> getAllTasks() {
+        return taskService.getAllTasks().stream().map(DtoMapper::toTaskDto).toList();
     }
 
-    // Get task by ID
     @GetMapping("/{id}")
-    public Task getTaskById(@PathVariable Long id) {
-        return taskService.getTaskById(id)
-                .orElseThrow(() -> new RuntimeException("Task not found"));
+    public TaskDto getTaskById(@PathVariable Long id) {
+        Task task = taskService.getTaskById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Task not found"));
+        return DtoMapper.toTaskDto(task);
     }
 
-    // Create task
     @PostMapping
-    public Task createTask(@RequestBody Task task) {
-        return taskService.createTask(task);
+    public TaskDto createTask(@RequestBody Task task) {
+        return DtoMapper.toTaskDto(taskService.createTask(task));
     }
 
-    // Update task
     @PutMapping("/{id}")
-    public Task updateTask(
-            @PathVariable Long id,
-            @RequestBody Task task) {
-        return taskService.updateTask(id, task);
+    public TaskDto updateTask(@PathVariable Long id, @RequestBody Task task) {
+        return DtoMapper.toTaskDto(taskService.updateTask(id, task));
     }
 
-    // Delete task
     @DeleteMapping("/{id}")
     public String deleteTask(@PathVariable Long id) {
         taskService.deleteTask(id);

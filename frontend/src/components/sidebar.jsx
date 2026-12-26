@@ -1,4 +1,5 @@
 import BrandLogo from "./BrandLogo";
+import Avatar from "./Avatar";
 import "./sidebar.css";
 
 function NavIcon({ name }) {
@@ -78,10 +79,6 @@ export default function Sidebar({
   isOpen,
   onClose,
 }) {
-  const initials = (user.name || user.email || "WS")
-    .slice(0, 2)
-    .toUpperCase();
-
   return (
     <>
       {isOpen && (
@@ -171,9 +168,7 @@ export default function Sidebar({
 
         <div className="sidebar-footer">
           <div className="sidebar-user">
-            <span className="sidebar-avatar" aria-hidden="true">
-              {initials}
-            </span>
+            <Avatar user={user} size="sm" />
             <div className="sidebar-user-meta">
               <strong>{user.name || user.role}</strong>
               <span>{user.role}</span>

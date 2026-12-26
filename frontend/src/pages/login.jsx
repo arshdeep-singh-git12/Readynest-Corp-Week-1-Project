@@ -51,6 +51,7 @@ export default function Login({
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [localTheme, setLocalTheme] = useState("light");
 
   const theme = controlledTheme ?? localTheme;
@@ -97,18 +98,23 @@ export default function Login({
     return found;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const found = validate();
     setErrors(found);
-    if (Object.keys(found).length === 0) {
-      const result = onLogin?.({
-        email: form.email.trim(),
-        password: form.password,
-        remember: form.remember,
-      });
-      if (result && !result.ok) {
-        setErrors({ auth: result.error || "Sign in failed." });
+    if (Object.keys(found).length === 0 && !isSubmitting) {
+      setIsSubmitting(true);
+      try {
+        const result = await onLogin?.({
+          email: form.email.trim(),
+          password: form.password,
+          remember: form.remember,
+        });
+        if (result && !result.ok) {
+          setErrors({ auth: result.error || "Sign in failed." });
+        }
+      } finally {
+        setIsSubmitting(false);
       }
     }
   };
@@ -324,8 +330,8 @@ export default function Login({
               </p>
             )}
 
-            <button type="submit" className="submit">
-              Sign in
+            <button type="submit" className="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Signing in..." : "Sign in"}
             </button>
 
             {onGoRegister && (

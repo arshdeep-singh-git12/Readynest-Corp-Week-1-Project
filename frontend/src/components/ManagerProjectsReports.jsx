@@ -99,6 +99,7 @@ export function CreateTaskModal({
     title: "",
     description: "",
     project: defaultProject || projects[0]?.name || "",
+    assigneeId: employees[0]?.id ? String(employees[0].id) : "",
     assignee: employees[0]?.name || "",
     priority: "Medium",
     dueDate: todayISO(),
@@ -111,16 +112,19 @@ export function CreateTaskModal({
       setError("Task title is required.");
       return;
     }
-    if (!form.project || !form.assignee) {
+    if (!form.project || !form.assigneeId) {
       setError("Select a project and a team member.");
       return;
     }
-    onCreate(form);
+    onCreate({
+      ...form,
+      assigneeId: Number(form.assigneeId),
+    });
   };
 
   return (
     <div className="ws-modal-backdrop" role="dialog" aria-modal="true">
-      <div className="ws-modal ws-modal-sm">
+      <div className="ws-modal">
         <header className="ws-modal-header">
           <h2>Assign Task to Team Member</h2>
           <button type="button" className="ws-modal-close" onClick={onClose}>
@@ -163,14 +167,21 @@ export function CreateTaskModal({
               <label htmlFor="ct-emp">Assign To</label>
               <select
                 id="ct-emp"
-                value={form.assignee}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, assignee: e.target.value }))
-                }
+                value={form.assigneeId}
+                onChange={(e) => {
+                  const chosen = employees.find(
+                    (emp) => String(emp.id) === e.target.value
+                  );
+                  setForm((p) => ({
+                    ...p,
+                    assigneeId: e.target.value,
+                    assignee: chosen?.name || "",
+                  }));
+                }}
               >
                 {employees.map((emp) => (
-                  <option key={emp.id} value={emp.name}>
-                    {emp.name}
+                  <option key={emp.id} value={String(emp.id)}>
+                    {emp.name} ({emp.email})
                   </option>
                 ))}
               </select>

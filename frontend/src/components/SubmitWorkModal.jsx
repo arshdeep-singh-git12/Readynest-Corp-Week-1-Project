@@ -1,14 +1,9 @@
 import { useEffect, useState } from "react";
+import { filesApi } from "../services/api";
 import "./ReviewViews.css";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_EXT = /\.(png|jpe?g|webp|pdf|docx?|md|txt|csv|zip)$/i;
-
-function formatFileSize(bytes) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 export default function SubmitWorkModal({ task, onSubmit, onClose }) {
   const prev = task.submission || {};
@@ -20,6 +15,7 @@ export default function SubmitWorkModal({ task, onSubmit, onClose }) {
   });
   const [files, setFiles] = useState(prev.files || []);
   const [fileError, setFileError] = useState("");
+  const [isUploading, setIsUploading] = useState(false);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -42,9 +38,9 @@ export default function SubmitWorkModal({ task, onSubmit, onClose }) {
     }
   };
 
-  const handleFileAdd = (e) => {
+  const handleFileAdd = async (e) => {
     const selected = Array.from(e.target.files || []);
-    const valid = [];
+    const toUpload = [];
     const rejected = [];
 
     for (const file of selected) {
@@ -53,13 +49,7 @@ export default function SubmitWorkModal({ task, onSubmit, onClose }) {
       } else if (file.size > MAX_FILE_BYTES) {
         rejected.push(`${file.name} (exceeds 5 MB limit)`);
       } else {
-        valid.push({
-          name: file.name,
-          size: formatFileSize(file.size),
-          type: file.type || "application/octet-stream",
-          url: URL.createObjectURL(file),
-          isNewBlob: true,
-        });
+        toUpload.push(file);
       }
     }
 
@@ -69,28 +59,27 @@ export default function SubmitWorkModal({ task, onSubmit, onClose }) {
       setFileError("");
     }
 
-    if (valid.length > 0) {
-      setFiles((current) => [...current, ...valid]);
+    if (toUpload.length > 0) {
+      setIsUploading(true);
+      try {
+        const uploaded = await Promise.all(
+          toUpload.map((f) => filesApi.upload(f))
+        );
+        setFiles((current) => [...current, ...uploaded]);
+      } catch (err) {
+        setFileError(err.message || "Failed to upload file.");
+      } finally {
+        setIsUploading(false);
+      }
     }
     e.target.value = "";
   };
 
   const handleRemoveFile = (index) => {
-    setFiles((current) => {
-      const target = current[index];
-      if (target?.isNewBlob && target.url) {
-        URL.revokeObjectURL(target.url);
-      }
-      return current.filter((_, i) => i !== index);
-    });
+    setFiles((current) => current.filter((_, i) => i !== index));
   };
 
   const handleCancel = () => {
-    for (const f of files) {
-      if (f.isNewBlob && f.url) {
-        URL.revokeObjectURL(f.url);
-      }
-    }
     onClose();
   };
 
@@ -225,12 +214,15 @@ export default function SubmitWorkModal({ task, onSubmit, onClose }) {
               Attach Files (PNG, JPG, PDF, DOC, MD, CSV, ZIP · max 5 MB)
             </label>
             <label className="ws-upload-box" htmlFor="attachFiles">
-              <span>Click to upload files</span>
-              <small>Attachments are stored in demo session state for review</small>
+              <span>
+                {isUploading ? "Uploading file..." : "Click to upload files"}
+              </span>
+              <small>Files are saved to WorkSphere backend for manager review</small>
               <input
                 id="attachFiles"
                 type="file"
                 multiple
+                disabled={isUploading}
                 accept=".png,.jpg,.jpeg,.webp,.pdf,.doc,.docx,.md,.txt,.csv,.zip"
                 onChange={handleFileAdd}
                 className="sr-only"

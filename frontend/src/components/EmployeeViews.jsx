@@ -294,7 +294,7 @@ export function EmployeeTeam({ employees, user, users = [] }) {
               </div>
 
               <div className="emp-skills-row">
-                {member.skills.map((skill) => (
+                {(member.skills || []).map((skill) => (
                   <span key={skill} className="emp-skill-tag">
                     {skill}
                   </span>
@@ -302,8 +302,12 @@ export function EmployeeTeam({ employees, user, users = [] }) {
               </div>
 
               <div className="member-projects-line">
-                <span>Projects:</span>{" "}
-                <strong>{member.projects.join(", ")}</strong>
+                <span>Team:</span>{" "}
+                <strong>
+                  {(member.projects || []).length > 0
+                    ? member.projects.join(", ")
+                    : member.team || "WorkSphere"}
+                </strong>
               </div>
             </article>
           ))}

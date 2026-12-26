@@ -1,0 +1,74 @@
+.ws-avatar {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 700;
+  color: #15803d;
+  background: #dcfce7;
+  border: 1px solid #bbf7d0;
+  overflow: hidden;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.ws-avatar__img,
+.ws-avatar__svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ws-avatar--sm {
+  width: 30px;
+  height: 30px;
+  font-size: 0.72rem;
+}
+
+.ws-avatar--md {
+  width: 34px;
+  height: 34px;
+  font-size: 0.76rem;
+}
+
+.ws-avatar--lg {
+  width: 64px;
+  height: 64px;
+  font-size: 1.25rem;
+}
+
+.ws-avatar--blue {
+  color: #ffffff;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  border-color: #1d4ed8;
+}
+
+.ws-avatar--teal {
+  color: #ffffff;
+  background: linear-gradient(135deg, #0d9488, #0f766e);
+  border-color: #0f766e;
+}
+
+.ws-avatar--indigo {
+  color: #ffffff;
+  background: linear-gradient(135deg, #4f46e5, #3730a3);
+  border-color: #3730a3;
+}
+
+.ws-avatar--emerald {
+  color: #ffffff;
+  background: linear-gradient(135deg, #16a34a, #15803d);
+  border-color: #15803d;
+}
+
+.ws-avatar--amber {
+  color: #ffffff;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  border-color: #d97706;
+}
+
+.ws-avatar--rose {
+  color: #ffffff;
+  background: linear-gradient(135deg, #f43f5e, #e11d48);
+  border-color: #e11d48;
+}
