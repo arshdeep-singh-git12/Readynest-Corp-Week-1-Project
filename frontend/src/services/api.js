@@ -3,7 +3,7 @@ const TOKEN_KEY = "worksphere_token_v1";
 
 export function getToken() {
   try {
-    return localStorage.getItem(TOKEN_KEY);
+    return sessionStorage.getItem(TOKEN_KEY);
   } catch {
     return null;
   }
@@ -12,9 +12,9 @@ export function getToken() {
 export function setToken(token) {
   try {
     if (token) {
-      localStorage.setItem(TOKEN_KEY, token);
+      sessionStorage.setItem(TOKEN_KEY, token);
     } else {
-      localStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
     }
   } catch {
     // Ignore storage errors
@@ -109,6 +109,11 @@ export const adminApi = {
 
 export const managerApi = {
   getProjects: () => request("/manager/projects"),
+  completeProject: (id, payload) =>
+    request(`/manager/projects/${id}/complete`, {
+      method: "POST",
+      body: JSON.stringify(payload || {}),
+    }),
   getTasks: () => request("/manager/tasks"),
   createTask: (payload) =>
     request("/manager/tasks", { method: "POST", body: JSON.stringify(payload) }),
@@ -167,9 +172,18 @@ export const filesApi = {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
       body: formData,
     });
-    const data = await res.json();
+    const text = await res.text();
+    let data;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      data = null;
+    }
     if (!res.ok) {
-      throw new Error(data?.message || "File upload failed.");
+      if (res.status === 401 || res.status === 403) {
+        throw new Error("Session expired or unauthorized. Please sign out and sign in again.");
+      }
+      throw new Error(data?.message || data?.error || `File upload failed (${res.status}).`);
     }
     return data;
   },

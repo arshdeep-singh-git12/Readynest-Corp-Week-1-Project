@@ -120,7 +120,17 @@ public class WorkspaceDtos {
         Long managerId,
         String manager,
         String deadline,
-        String status
+        String status,
+        String handoverSummary,
+        String finalGithubUrl,
+        String finalLiveUrl,
+        String completedAt
+    ) {}
+
+    public record CompleteProjectRequest(
+        String handoverSummary,
+        String finalGithubUrl,
+        String finalLiveUrl
     ) {}
 
     public record ProjectSaveRequest(

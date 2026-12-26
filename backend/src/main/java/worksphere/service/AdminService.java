@@ -75,7 +75,13 @@ public class AdminService {
         u.setName(req.name().trim());
         u.setInitials(DtoMapper.makeInitials(req.name()));
         u.setEmail(email);
-        if (req.role() != null) u.setRole(Role.fromString(req.role()));
+        if (req.role() != null) {
+            Role nextRole = Role.fromString(req.role());
+            if ("admin@worksphere.io".equalsIgnoreCase(u.getEmail()) && nextRole != Role.ADMIN) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Cannot change the role of the primary Administrator account.");
+            }
+            u.setRole(nextRole);
+        }
         if (req.team() != null) u.setTeamName(req.team().trim());
         if (req.designation() != null) u.setDesignation(req.designation().trim());
         return DtoMapper.toUserDto(userRepo.save(u));
@@ -85,6 +91,9 @@ public class AdminService {
     public UserDto toggleUserStatus(Long id) {
         User u = userRepo.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User not found."));
+        if ("admin@worksphere.io".equalsIgnoreCase(u.getEmail())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Cannot deactivate the primary Administrator account.");
+        }
         String nextStatus = "Active".equalsIgnoreCase(u.getStatus()) ? "Inactive" : "Active";
         u.setStatus(nextStatus);
         User saved = userRepo.save(u);
@@ -193,6 +202,24 @@ public class AdminService {
         String mgrName = saved.getManager() != null ? saved.getManager().getName() : "Manager";
         if (id == null) {
             activityService.log("team", "Admin", saved.getName(), "Assigned project to " + mgrName);
+            if (saved.getManager() != null) {
+                Task kickoff = new Task();
+                kickoff.setTitle("Project Kickoff: " + saved.getName());
+                kickoff.setDescription(
+                        saved.getDescription() != null && !saved.getDescription().isBlank()
+                                ? saved.getDescription()
+                                : "Review project requirements and assign tasks to your team.");
+                kickoff.setCategory("Planning");
+                kickoff.setStatus("TODO");
+                kickoff.setPriority("High");
+                kickoff.setProject(saved);
+                kickoff.setManager(saved.getManager());
+                kickoff.setAssignee(saved.getManager());
+                kickoff.setAssignedDate(LocalDate.now());
+                kickoff.setDueDate(saved.getDeadline() != null ? saved.getDeadline() : LocalDate.now().plusDays(7));
+                kickoff.setLastUpdated(LocalDate.now());
+                taskRepo.save(kickoff);
+            }
         }
         if (saved.getManager() != null) {
             activityService.notifyUser(saved.getManager().getId(), "team",

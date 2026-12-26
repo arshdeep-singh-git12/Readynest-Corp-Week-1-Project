@@ -564,6 +564,185 @@
   color: #4ade80;
 }
 
+@media (min-width: 821px) {
+  .topbar-notif-wrap {
+    display: none;
+  }
+}
+
+.notif-page-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.notif-page-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.95rem 1.1rem;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.notif-page-item.unread {
+  border-color: #bfdbfe;
+  background: #eff6ff;
+}
+
+.notif-page-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.notif-unread-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #2563eb;
+  flex-shrink: 0;
+}
+
+.notif-page-main strong {
+  font-size: 0.92rem;
+  color: #0f172a;
+}
+
+.notif-page-main p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #475569;
+}
+
+.notif-page-time {
+  font-size: 0.76rem;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.dashboard-shell[data-theme="dark"] .notif-page-item {
+  background: #111827;
+  border-color: #1f2937;
+}
+
+.dashboard-shell[data-theme="dark"] .notif-page-item.unread {
+  background: rgba(37, 99, 235, 0.14);
+  border-color: rgba(96, 165, 250, 0.35);
+}
+
+.dashboard-shell[data-theme="dark"] .notif-page-main strong {
+  color: #f8fafc;
+}
+
+.dashboard-shell[data-theme="dark"] .notif-page-main p,
+.dashboard-shell[data-theme="dark"] .notif-page-time {
+  color: #94a3b8;
+}
+
+/* Employee work progress bar */
+.emp-progress-card {
+  margin-bottom: 1.1rem;
+  padding: 1rem 1.2rem;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.emp-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.65rem;
+}
+
+.emp-progress-title {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.emp-progress-sub {
+  margin: 0.15rem 0 0;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.emp-progress-pct {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #2563eb;
+  font-variant-numeric: tabular-nums;
+}
+
+.emp-progress-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.emp-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2563eb 0%, #10b981 100%);
+  transition: width 0.35s ease;
+}
+
+.emp-progress-fill.has-rework {
+  background: linear-gradient(90deg, #2563eb 0%, #f59e0b 100%);
+}
+
+.emp-progress-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  margin-top: 0.65rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.emp-rework-note {
+  color: #dc2626;
+}
+
+.dashboard-shell[data-theme="dark"] .emp-progress-card {
+  background: #0f172a;
+  border-color: #1e293b;
+}
+
+.dashboard-shell[data-theme="dark"] .emp-progress-title {
+  color: #f8fafc;
+}
+
+.dashboard-shell[data-theme="dark"] .emp-progress-sub,
+.dashboard-shell[data-theme="dark"] .emp-progress-meta {
+  color: #94a3b8;
+}
+
+.dashboard-shell[data-theme="dark"] .emp-progress-pct {
+  color: #60a5fa;
+}
+
+.dashboard-shell[data-theme="dark"] .emp-progress-track {
+  background: #1e293b;
+}
+
+.dashboard-shell[data-theme="dark"] .emp-rework-note {
+  color: #f87171;
+}
+
 @media (max-width: 820px) {
   .menu-btn {
     display: grid;

@@ -104,7 +104,6 @@ export function ManagerPendingReviews({ tasks, onViewSubmission }) {
                 <tr key={task.id}>
                   <td>
                     <strong>{task.title}</strong>
-                    <div className="ws-sub-cell">{task.id}</div>
                   </td>
                   <td>{task.assignee}</td>
                   <td>{task.project}</td>
@@ -218,7 +217,6 @@ export function ManagerReviewDetail({
       <div className="ws-review-split">
         <div className="ws-detail-card">
           <div className="ws-detail-badges">
-            <span className="task-id">{task.id}</span>
             <StatusBadge status={task.status} />
           </div>
           <h2>{task.title}</h2>

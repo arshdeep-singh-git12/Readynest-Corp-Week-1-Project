@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Sidebar from "../components/sidebar";
 import KanbanBoard from "../components/kanbanBoard";
 import TaskDetails from "../components/TaskDetails";
@@ -56,13 +56,48 @@ export default function Dashboard({
   onCreateTeam,
   onUpdateTeam,
   onSaveProject,
+  onCompleteProject,
   onLogout,
   theme,
   onToggleTheme,
 }) {
   const roleConfig = ROLE_CONFIG[user.role] || ROLE_CONFIG.Employee;
-  const [activeNav, setActiveNav] = useState(roleConfig.navItems[0].label);
-  const [activeProject, setActiveProject] = useState("ALL");
+  const navStorageKey = `worksphere_nav_${user.role}`;
+  const projectStorageKey = `worksphere_project_${user.role}`;
+  const selectedTaskStorageKey = `worksphere_selected_task_${user.role}`;
+  const reviewTaskStorageKey = `worksphere_review_task_${user.role}`;
+  const activityFilterStorageKey = `worksphere_activity_filter_${user.role}`;
+
+  const readSession = (key, fallback) => {
+    try {
+      const val = sessionStorage.getItem(key);
+      return val !== null ? val : fallback;
+    } catch {
+      return fallback;
+    }
+  };
+
+  const readSessionId = (key) => {
+    try {
+      const val = sessionStorage.getItem(key);
+      if (!val) return null;
+      const num = Number(val);
+      return Number.isNaN(num) ? val : num;
+    } catch {
+      return null;
+    }
+  };
+
+  const [activeNav, setActiveNav] = useState(() => {
+    const saved = readSession(navStorageKey, "");
+    if (saved && roleConfig.navItems.some((item) => item.label === saved)) {
+      return saved;
+    }
+    return roleConfig.navItems[0].label;
+  });
+  const [activeProject, setActiveProject] = useState(() =>
+    readSession(projectStorageKey, "ALL")
+  );
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [toast, setToast] = useState(null);
@@ -72,10 +107,48 @@ export default function Dashboard({
     setToast({ message, type });
   };
 
-  const [selectedTaskId, setSelectedTaskId] = useState(null);
+  const [selectedTaskId, setSelectedTaskId] = useState(() =>
+    readSessionId(selectedTaskStorageKey)
+  );
   const [submitModalTaskId, setSubmitModalTaskId] = useState(null);
-  const [reviewTaskId, setReviewTaskId] = useState(null);
-  const [createTaskProject, setCreateTaskProject] = useState(null); // null | string
+  const [reviewTaskId, setReviewTaskId] = useState(() =>
+    readSessionId(reviewTaskStorageKey)
+  );
+  const [createTaskProject, setCreateTaskProject] = useState(null);
+  const [activityFilter, setActivityFilter] = useState(() =>
+    readSession(activityFilterStorageKey, "ALL")
+  );
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(navStorageKey, activeNav);
+      sessionStorage.setItem(projectStorageKey, activeProject);
+      sessionStorage.setItem(activityFilterStorageKey, activityFilter);
+      if (selectedTaskId != null) {
+        sessionStorage.setItem(selectedTaskStorageKey, String(selectedTaskId));
+      } else {
+        sessionStorage.removeItem(selectedTaskStorageKey);
+      }
+      if (reviewTaskId != null) {
+        sessionStorage.setItem(reviewTaskStorageKey, String(reviewTaskId));
+      } else {
+        sessionStorage.removeItem(reviewTaskStorageKey);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [
+    activeNav,
+    activeProject,
+    activityFilter,
+    selectedTaskId,
+    reviewTaskId,
+    navStorageKey,
+    projectStorageKey,
+    activityFilterStorageKey,
+    selectedTaskStorageKey,
+    reviewTaskStorageKey,
+  ]);
 
   const isDark = theme === "dark";
 
@@ -133,6 +206,11 @@ export default function Dashboard({
 
   const handleNavChange = (label) => {
     setActiveNav(label);
+    try {
+      sessionStorage.setItem(navStorageKey, label);
+    } catch {
+      // Ignore storage errors
+    }
     setSelectedTaskId(null);
     setReviewTaskId(null);
     setShowNotifications(false);
@@ -219,6 +297,8 @@ export default function Dashboard({
     }
   };
 
+  const unreadNotifCount = notifications.filter((n) => !n.read).length;
+
   return (
     <div className="dashboard-shell" data-theme={theme}>
       <Sidebar
@@ -234,6 +314,7 @@ export default function Dashboard({
         }}
         user={user}
         pendingCount={pendingReviewsCount}
+        unreadNotifCount={unreadNotifCount}
         onLogout={onLogout}
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -267,56 +348,58 @@ export default function Dashboard({
           </div>
 
           <div className="topbar-right" style={{ position: "relative" }}>
-            <button
-              type="button"
-              className="icon-circle-btn bell-btn"
-              onClick={() => {
-                const next = !showNotifications;
-                setShowNotifications(next);
-                if (next && onMarkNotificationsRead) {
-                  onMarkNotificationsRead();
-                }
-              }}
-              aria-expanded={showNotifications}
-              aria-label="Notifications"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-              </svg>
-              {notifications.some((n) => !n.read) && (
-                <span className="bell-dot" aria-hidden="true" />
-              )}
-            </button>
-
-            {showNotifications && (
-              <div className="notif-popover" role="region" aria-label="Notifications">
-                <div className="notif-head">
-                  <strong>Notifications</strong>
-                  <button
-                    type="button"
-                    className="dash-notice-close"
-                    onClick={() => setShowNotifications(false)}
-                  >
-                    ✕
-                  </button>
-                </div>
-                {notifications.length === 0 ? (
-                  <p className="ws-muted" style={{ margin: 0 }}>
-                    You are all caught up.
-                  </p>
-                ) : (
-                  <ul className="notif-list">
-                    {notifications.slice(0, 5).map((n) => (
-                      <li key={n.id}>
-                        <strong>{n.title}</strong>
-                        <span>{n.detail}</span>
-                      </li>
-                    ))}
-                  </ul>
+            <div className="topbar-notif-wrap">
+              <button
+                type="button"
+                className="icon-circle-btn bell-btn"
+                onClick={() => {
+                  const next = !showNotifications;
+                  setShowNotifications(next);
+                  if (next && onMarkNotificationsRead) {
+                    onMarkNotificationsRead();
+                  }
+                }}
+                aria-expanded={showNotifications}
+                aria-label="Notifications"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                </svg>
+                {notifications.some((n) => !n.read) && (
+                  <span className="bell-dot" aria-hidden="true" />
                 )}
-              </div>
-            )}
+              </button>
+
+              {showNotifications && (
+                <div className="notif-popover" role="region" aria-label="Notifications">
+                  <div className="notif-head">
+                    <strong>Notifications</strong>
+                    <button
+                      type="button"
+                      className="dash-notice-close"
+                      onClick={() => setShowNotifications(false)}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  {notifications.length === 0 ? (
+                    <p className="ws-muted" style={{ margin: 0 }}>
+                      You are all caught up.
+                    </p>
+                  ) : (
+                    <ul className="notif-list">
+                      {notifications.slice(0, 5).map((n) => (
+                        <li key={n.id}>
+                          <strong>{n.title}</strong>
+                          <span>{n.detail}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
 
             <button
               type="button"
@@ -376,7 +459,135 @@ export default function Dashboard({
             )}
           </div>
 
-          {activeNav === "Profile & Settings" ? (
+          {activeNav === "Activity Log" ? (() => {
+            const filters = [
+              { id: "ALL", label: "All" },
+              { id: "team", label: "Assignments & Teams" },
+              { id: "submitted", label: "Submissions" },
+              { id: "changes", label: "Rework Requested" },
+              { id: "approved", label: "Approvals" },
+            ];
+            const filteredActivities = activities.filter((act) => {
+              if (activityFilter !== "ALL" && act.type !== activityFilter) {
+                return false;
+              }
+              if (search.trim()) {
+                const q = search.toLowerCase();
+                return (
+                  (act.actor || "").toLowerCase().includes(q) ||
+                  (act.target || "").toLowerCase().includes(q) ||
+                  (act.detail || "").toLowerCase().includes(q)
+                );
+              }
+              return true;
+            });
+
+            return (
+              <section className="role-panel" aria-label="Activity Log">
+                <div className="role-panel-header">
+                  <div>
+                    <h2>Activity Log</h2>
+                    <p>
+                      Complete timeline of task assignments, employee submissions, approvals, and rework requests.
+                    </p>
+                  </div>
+                  <span className="count-pill">
+                    {filteredActivities.length} {filteredActivities.length === 1 ? "entry" : "entries"}
+                  </span>
+                </div>
+
+                <div className="ws-pill-group" role="group" aria-label="Filter activity log" style={{ marginBottom: "1rem" }}>
+                  {filters.map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      className={`ws-filter-pill ${activityFilter === f.id ? "active" : ""}`}
+                      onClick={() => setActivityFilter(f.id)}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+
+                {filteredActivities.length === 0 ? (
+                  <p className="ws-muted" style={{ margin: 0 }}>
+                    No activity entries match this filter yet.
+                  </p>
+                ) : (
+                  <ul className="activity-feed">
+                    {filteredActivities.map((act) => (
+                      <li key={act.id} className="activity-item">
+                        <span
+                          className={`activity-dot dot-${act.type}`}
+                          aria-hidden="true"
+                        />
+                        <div className="activity-body">
+                          <p>
+                            <strong>{act.actor}</strong> · {act.target}
+                          </p>
+                          <span>
+                            {act.detail} — <time>{act.timestamp}</time>
+                          </span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })() : activeNav === "Notifications" ? (
+            <section className="role-panel" aria-label="Notifications">
+              <div className="role-panel-header">
+                <div>
+                  <h2>Notifications</h2>
+                  <p>
+                    {unreadNotifCount > 0
+                      ? `${unreadNotifCount} unread update${unreadNotifCount === 1 ? "" : "s"}`
+                      : "All notifications read"}
+                  </p>
+                </div>
+                {unreadNotifCount > 0 && onMarkNotificationsRead && (
+                  <button
+                    type="button"
+                    className="ws-btn-secondary"
+                    onClick={onMarkNotificationsRead}
+                  >
+                    Mark all as read
+                  </button>
+                )}
+              </div>
+
+              {notifications.length === 0 ? (
+                <p className="ws-muted" style={{ margin: 0 }}>
+                  You are all caught up. New task assignments, submissions, and review updates will appear here.
+                </p>
+              ) : (
+                <ul className="notif-page-list">
+                  {notifications.map((n) => (
+                    <li
+                      key={n.id}
+                      className={`notif-page-item ${n.read ? "" : "unread"}`}
+                    >
+                      <div className="notif-page-main">
+                        <div className="notif-page-title-row">
+                          {!n.read && (
+                            <span className="notif-unread-dot" aria-label="Unread" />
+                          )}
+                          <strong>{n.title}</strong>
+                        </div>
+                        <p>{n.detail}</p>
+                      </div>
+                      {(n.createdAt || n.timestamp) && (
+                        <span className="notif-page-time">
+                          {n.createdAt || n.timestamp}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ) : activeNav === "Profile & Settings" ? (
             <ProfileSettings
               user={user}
               theme={theme}
@@ -465,6 +676,14 @@ export default function Dashboard({
               onOpenCreateTask={(projName) =>
                 setCreateTaskProject(projName || scopedProjects[0]?.name || "")
               }
+              onCompleteProject={async (projId, payload) => {
+                try {
+                  await onCompleteProject(projId, payload);
+                  notify("Project submitted as Completed and Admin has been notified.");
+                } catch (err) {
+                  notify(err.message || "Could not complete project.", "error");
+                }
+              }}
             />
           ) : user.role === "Manager" && activeNav === "Pending Reviews" ? (
             <ManagerPendingReviews
@@ -509,6 +728,86 @@ export default function Dashboard({
                   </div>
                 ))}
               </section>
+
+              {(user.role === "Employee" || user.role === "Manager") && (() => {
+                const STATUS_WEIGHT = {
+                  [TASK_STATUS.TODO]: 0,
+                  [TASK_STATUS.CHANGES_REQUESTED]: 20,
+                  [TASK_STATUS.IN_PROGRESS]: 40,
+                  [TASK_STATUS.SUBMITTED]: 75,
+                  [TASK_STATUS.IN_REVIEW]: 80,
+                  [TASK_STATUS.COMPLETED]: 100,
+                };
+                const total = roleTasks.length;
+                const progressPct =
+                  total === 0
+                    ? 0
+                    : Math.round(
+                        roleTasks.reduce(
+                          (sum, t) => sum + (STATUS_WEIGHT[t.status] ?? 0),
+                          0
+                        ) / total
+                      );
+                const reworkCount = roleTasks.filter(
+                  (t) => t.status === TASK_STATUS.CHANGES_REQUESTED
+                ).length;
+                const inProgressCount = roleTasks.filter(
+                  (t) => t.status === TASK_STATUS.IN_PROGRESS
+                ).length;
+                const submittedCount = roleTasks.filter(
+                  (t) =>
+                    t.status === TASK_STATUS.SUBMITTED ||
+                    t.status === TASK_STATUS.IN_REVIEW
+                ).length;
+                const completedCount = roleTasks.filter(
+                  (t) => t.status === TASK_STATUS.COMPLETED
+                ).length;
+
+                return (
+                  <section className="emp-progress-card" aria-label="Work progress">
+                    <div className="emp-progress-head">
+                      <div>
+                        <span className="emp-progress-title">
+                          {user.role === "Manager"
+                            ? "Team & Project Work Progress"
+                            : "Overall Work Progress"}
+                        </span>
+                        <p className="emp-progress-sub">
+                          {user.role === "Manager"
+                            ? "Tracks overall progress across your assigned projects and team tasks."
+                            : "Updates as you start tasks, submit deliverables, or address manager rework requests."}
+                        </p>
+                      </div>
+                      <strong className="emp-progress-pct">{progressPct}%</strong>
+                    </div>
+
+                    <div
+                      className="emp-progress-track"
+                      role="progressbar"
+                      aria-valuenow={progressPct}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={`Overall work progress ${progressPct}%`}
+                    >
+                      <div
+                        className={`emp-progress-fill ${reworkCount > 0 ? "has-rework" : ""}`}
+                        style={{ width: `${progressPct}%` }}
+                      />
+                    </div>
+
+                    <div className="emp-progress-meta">
+                      <span>{inProgressCount} In Progress</span>
+                      <span>{submittedCount} Submitted / In Review</span>
+                      <span>{completedCount} Completed</span>
+                      {reworkCount > 0 && (
+                        <span className="emp-rework-note">
+                          {reworkCount} Rework Requested (reduces progress)
+                        </span>
+                      )}
+                    </div>
+                  </section>
+                );
+              })()}
 
               {user.role === "Admin" && (
                 <AdminReportsView tasks={tasks} activities={activities} />

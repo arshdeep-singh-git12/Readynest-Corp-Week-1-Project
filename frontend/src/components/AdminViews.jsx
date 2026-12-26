@@ -96,6 +96,12 @@ export function AdminUsersView({
                       aria-label={`Role for ${u.name}`}
                       className="task-status-mini"
                       value={u.role}
+                      disabled={u.email?.toLowerCase() === "admin@worksphere.io"}
+                      title={
+                        u.email?.toLowerCase() === "admin@worksphere.io"
+                          ? "Primary Admin role cannot be changed"
+                          : undefined
+                      }
                       onChange={(e) =>
                         onUpdateUser(u.id, { role: e.target.value })
                       }
@@ -127,6 +133,12 @@ export function AdminUsersView({
                       <button
                         type="button"
                         className="ws-file-btn"
+                        disabled={u.email?.toLowerCase() === "admin@worksphere.io"}
+                        title={
+                          u.email?.toLowerCase() === "admin@worksphere.io"
+                            ? "Primary Admin account cannot be deactivated"
+                            : undefined
+                        }
                         onClick={() => {
                           if (u.status === "Active") {
                             setConfirmDeactivate(u);
@@ -535,13 +547,58 @@ export function AdminProjectsView({
               <div className="project-card-top">
                 <strong>{proj.name}</strong>
                 <span className="project-due">
-                  Due {formatDateLabel(proj.deadline)}
+                  {proj.status === "Completed"
+                    ? "Completed"
+                    : `Due ${formatDateLabel(proj.deadline)}`}
                 </span>
               </div>
               <span className="project-team">
                 {proj.team} · Mgr: {proj.manager}
               </span>
               <p className="ws-emp-card-desc">{proj.description}</p>
+              {proj.status === "Completed" && proj.handoverSummary && (
+                <div
+                  style={{
+                    marginTop: "0.35rem",
+                    marginBottom: "0.45rem",
+                    padding: "0.55rem 0.7rem",
+                    borderRadius: "8px",
+                    background: "rgba(16, 185, 129, 0.08)",
+                    border: "1px solid rgba(16, 185, 129, 0.25)",
+                    fontSize: "0.8rem",
+                  }}
+                >
+                  <strong style={{ display: "block", marginBottom: "0.2rem" }}>
+                    Manager Handover
+                    {proj.completedAt
+                      ? ` · ${formatDateLabel(proj.completedAt)}`
+                      : ""}
+                  </strong>
+                  <p style={{ margin: "0 0 0.4rem" }}>{proj.handoverSummary}</p>
+                  <div className="ws-file-actions">
+                    {proj.finalGithubUrl && (
+                      <a
+                        href={proj.finalGithubUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="ws-file-btn"
+                      >
+                        GitHub ↗
+                      </a>
+                    )}
+                    {proj.finalLiveUrl && (
+                      <a
+                        href={proj.finalLiveUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="ws-file-btn"
+                      >
+                        Live App ↗
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
               <div className="project-progress-row">
                 <div className="project-track" aria-hidden="true">
                   <div className="project-fill" style={{ width: `${pct}%` }} />

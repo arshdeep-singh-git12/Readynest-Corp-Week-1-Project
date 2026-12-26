@@ -37,6 +37,46 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) {
         if (userRepo.count() > 0) {
+            userRepo.findByEmailIgnoreCase("admin@worksphere.io").ifPresent(primaryAdmin -> {
+                if (primaryAdmin.getRole() != Role.ADMIN || !"Active".equalsIgnoreCase(primaryAdmin.getStatus())) {
+                    primaryAdmin.setRole(Role.ADMIN);
+                    primaryAdmin.setStatus("Active");
+                    userRepo.save(primaryAdmin);
+                }
+            });
+            for (Project proj : projectRepo.findAll()) {
+                List<Task> projTasks = taskRepo.findByProjectId(proj.getId());
+                if (proj.getManager() != null && projTasks.isEmpty()) {
+                    Task kickoff = new Task();
+                    kickoff.setTitle("Project Kickoff: " + proj.getName());
+                    kickoff.setDescription(
+                            proj.getDescription() != null && !proj.getDescription().isBlank()
+                                    ? proj.getDescription()
+                                    : "Review project requirements and assign tasks to your team.");
+                    kickoff.setCategory("Planning");
+                    kickoff.setStatus("TODO");
+                    kickoff.setPriority("High");
+                    kickoff.setProject(proj);
+                    kickoff.setManager(proj.getManager());
+                    kickoff.setAssignee(proj.getManager());
+                    kickoff.setAssignedDate(LocalDate.now());
+                    kickoff.setDueDate(proj.getDeadline() != null ? proj.getDeadline() : LocalDate.now().plusDays(7));
+                    kickoff.setLastUpdated(LocalDate.now());
+                    taskRepo.save(kickoff);
+                } else {
+                    boolean hasEmployeeTasks = projTasks.stream()
+                            .anyMatch(t -> t.getTitle() == null || !t.getTitle().startsWith("Project Kickoff:"));
+                    if (hasEmployeeTasks) {
+                        for (Task t : projTasks) {
+                            if (t.getTitle() != null && t.getTitle().startsWith("Project Kickoff:") && !"COMPLETED".equals(t.getStatus())) {
+                                t.setStatus("COMPLETED");
+                                t.setLastUpdated(LocalDate.now());
+                                taskRepo.save(t);
+                            }
+                        }
+                    }
+                }
+            }
             return;
         }
 

@@ -32,6 +32,14 @@ public class ManagerController {
         return workflowService.getManagerProjects(manager);
     }
 
+    @PostMapping("/projects/{id}/complete")
+    public ProjectDto completeProject(
+            @PathVariable Long id,
+            @RequestBody(required = false) CompleteProjectRequest req,
+            @AuthenticationPrincipal User manager) {
+        return workflowService.completeProject(id, req, manager);
+    }
+
     @GetMapping("/tasks")
     public List<TaskDto> getManagerTasks(@AuthenticationPrincipal User manager) {
         return workflowService.getManagerTasks(manager);
@@ -94,7 +102,7 @@ public class ManagerController {
     }
 
     @GetMapping("/activities")
-    public List<ActivityDto> getActivities() {
-        return activityService.getAll();
+    public List<ActivityDto> getActivities(@AuthenticationPrincipal User manager) {
+        return workflowService.getManagerActivities(manager);
     }
 }

@@ -131,9 +131,7 @@ export default function SubmitWorkModal({ task, onSubmit, onClose }) {
       <div className="ws-modal">
         <header className="ws-modal-header">
           <div>
-            <span className="ws-modal-kicker">
-              {task.id} · {task.project}
-            </span>
+            <span className="ws-modal-kicker">{task.project}</span>
             <h2 id="submit-work-title">
               {task.submission
                 ? "Resubmit Work for Review"
@@ -211,13 +209,18 @@ export default function SubmitWorkModal({ task, onSubmit, onClose }) {
 
           <div className="ws-field">
             <label htmlFor="attachFiles">
-              Attach Files (PNG, JPG, PDF, DOC, MD, CSV, ZIP · max 5 MB)
+              Attach Files (optional · must be under 5 MB)
             </label>
             <label className="ws-upload-box" htmlFor="attachFiles">
               <span>
-                {isUploading ? "Uploading file..." : "Click to upload files"}
+                {isUploading
+                  ? "Uploading file..."
+                  : "Click to upload files (optional)"}
               </span>
-              <small>Files are saved to WorkSphere backend for manager review</small>
+              <small>
+                Optional if you added a GitHub/Live URL · Max 5 MB per file (PNG,
+                JPG, PDF, DOC, MD, CSV, ZIP)
+              </small>
               <input
                 id="attachFiles"
                 type="file"

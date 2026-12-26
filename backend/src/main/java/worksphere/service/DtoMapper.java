@@ -56,7 +56,11 @@ public final class DtoMapper {
                 p.getManager() != null ? p.getManager().getId() : null,
                 p.getManager() != null ? p.getManager().getName() : "Unassigned",
                 p.getDeadline() != null ? p.getDeadline().toString() : null,
-                p.getStatus()
+                p.getStatus(),
+                p.getHandoverSummary(),
+                p.getFinalGithubUrl(),
+                p.getFinalLiveUrl(),
+                p.getCompletedAt() != null ? p.getCompletedAt().toString() : null
         );
     }
 

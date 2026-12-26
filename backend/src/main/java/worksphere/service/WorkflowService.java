@@ -66,7 +66,14 @@ public class WorkflowService {
 
         task.setStatus("IN_PROGRESS");
         task.setLastUpdated(LocalDate.now());
-        return DtoMapper.toTaskDto(taskRepo.save(task));
+        Task saved = taskRepo.save(task);
+        activityService.log("progress", employee.getName(), saved.getTitle(), "Started work (moved to In Progress)");
+        if (saved.getManager() != null) {
+            activityService.notifyUser(saved.getManager().getId(), "progress",
+                    "Task Started: " + saved.getTitle(),
+                    employee.getName() + " moved " + saved.getTitle() + " to In Progress");
+        }
+        return DtoMapper.toTaskDto(saved);
     }
 
     @Transactional
@@ -132,6 +139,70 @@ public class WorkflowService {
                 .filter(e -> manager.getId().equals(e.getManagerId()) || e.getManagerId() == null)
                 .map(DtoMapper::toUserDto)
                 .toList();
+    }
+
+    public List<ActivityDto> getManagerActivities(User manager) {
+        Set<String> teamMemberNames = userRepo.findByRole(Role.EMPLOYEE).stream()
+                .filter(e -> manager.getId().equals(e.getManagerId()))
+                .map(User::getName)
+                .collect(Collectors.toSet());
+
+        Set<String> managedTaskTitles = getManagerTasks(manager).stream()
+                .map(TaskDto::title)
+                .collect(Collectors.toSet());
+
+        return activityService.getAll().stream()
+                .filter(act -> !"Admin".equalsIgnoreCase(act.actor()))
+                .filter(act -> {
+                    if (manager.getName().equalsIgnoreCase(act.actor())) {
+                        return true;
+                    }
+                    return teamMemberNames.contains(act.actor())
+                            && managedTaskTitles.contains(act.target());
+                })
+                .toList();
+    }
+
+    @Transactional
+    public ProjectDto completeProject(Long projectId, CompleteProjectRequest req, User manager) {
+        Project project = projectRepo.findById(projectId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Project not found."));
+        if (project.getManager() == null || !project.getManager().getId().equals(manager.getId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "You can only submit your own assigned projects.");
+        }
+
+        List<Task> projTasks = taskRepo.findByProjectId(projectId).stream()
+                .filter(t -> !"CANCELLED".equals(t.getStatus()))
+                .toList();
+        if (projTasks.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Divide the project into at least one task before submitting.");
+        }
+        boolean anyIncomplete = projTasks.stream().anyMatch(t -> !"COMPLETED".equals(t.getStatus()));
+        if (anyIncomplete) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "All project tasks must be completed before submitting the project.");
+        }
+
+        project.setStatus("Completed");
+        project.setCompletedAt(LocalDate.now());
+        if (req != null) {
+            if (req.handoverSummary() != null && !req.handoverSummary().isBlank()) {
+                project.setHandoverSummary(req.handoverSummary().trim());
+            }
+            if (req.finalGithubUrl() != null && !req.finalGithubUrl().isBlank()) {
+                project.setFinalGithubUrl(req.finalGithubUrl().trim());
+            }
+            if (req.finalLiveUrl() != null && !req.finalLiveUrl().isBlank()) {
+                project.setFinalLiveUrl(req.finalLiveUrl().trim());
+            }
+        }
+        Project saved = projectRepo.save(project);
+        activityService.log("approved", manager.getName(), saved.getName(), "Submitted completed project");
+        for (User admin : userRepo.findByRole(Role.ADMIN)) {
+            activityService.notifyUser(admin.getId(), "approved",
+                    "Project Completed: " + saved.getName(),
+                    manager.getName() + " completed and submitted " + saved.getName());
+        }
+        return DtoMapper.toProjectDto(saved);
     }
 
     @Transactional
@@ -227,6 +298,16 @@ public class WorkflowService {
                 : LocalDate.now().plusDays(7));
 
         Task saved = taskRepo.save(task);
+        // Auto-complete the Manager's Project Kickoff planning task once divided into employee work
+        for (Task projTask : taskRepo.findByProjectId(project.getId())) {
+            if (projTask.getTitle() != null
+                    && projTask.getTitle().startsWith("Project Kickoff:")
+                    && !"COMPLETED".equals(projTask.getStatus())) {
+                projTask.setStatus("COMPLETED");
+                projTask.setLastUpdated(LocalDate.now());
+                taskRepo.save(projTask);
+            }
+        }
         activityService.log("team", manager.getName(), saved.getTitle(), "Assigned to " + assignee.getName());
         activityService.notifyUser(assignee.getId(), "task",
                 "New Task Assigned: " + saved.getTitle(),

@@ -29,6 +29,15 @@ public class Project {
 
     private String status = "Active";
 
+    @Column(length = 1500)
+    private String handoverSummary;
+
+    private String finalGithubUrl;
+
+    private String finalLiveUrl;
+
+    private LocalDate completedAt;
+
     public Project() {}
 
     public Long getId() { return id; }
@@ -51,4 +60,16 @@ public class Project {
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+
+    public String getHandoverSummary() { return handoverSummary; }
+    public void setHandoverSummary(String handoverSummary) { this.handoverSummary = handoverSummary; }
+
+    public String getFinalGithubUrl() { return finalGithubUrl; }
+    public void setFinalGithubUrl(String finalGithubUrl) { this.finalGithubUrl = finalGithubUrl; }
+
+    public String getFinalLiveUrl() { return finalLiveUrl; }
+    public void setFinalLiveUrl(String finalLiveUrl) { this.finalLiveUrl = finalLiveUrl; }
+
+    public LocalDate getCompletedAt() { return completedAt; }
+    public void setCompletedAt(LocalDate completedAt) { this.completedAt = completedAt; }
 }

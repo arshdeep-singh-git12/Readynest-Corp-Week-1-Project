@@ -55,6 +55,17 @@ function NavIcon({ name }) {
         <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
       </svg>
     ),
+    bell: (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+      </svg>
+    ),
+    activity: (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+      </svg>
+    ),
     settings: (
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <circle cx="12" cy="12" r="3" />
@@ -75,6 +86,7 @@ export default function Sidebar({
   onSelectProject,
   user,
   pendingCount = 0,
+  unreadNotifCount = 0,
   onLogout,
   isOpen,
   onClose,
@@ -126,6 +138,11 @@ export default function Sidebar({
                 {item.badgeKey === "pendingReviews" && pendingCount > 0 && (
                   <span className="sidebar-badge" aria-label={`${pendingCount} pending reviews`}>
                     {pendingCount}
+                  </span>
+                )}
+                {item.badgeKey === "unreadNotifications" && unreadNotifCount > 0 && (
+                  <span className="sidebar-badge" aria-label={`${unreadNotifCount} unread notifications`}>
+                    {unreadNotifCount}
                   </span>
                 )}
               </button>

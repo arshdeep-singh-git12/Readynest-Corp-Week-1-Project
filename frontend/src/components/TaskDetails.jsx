@@ -68,7 +68,6 @@ export default function TaskDetails({
       <div className="ws-detail-card">
         <div className="ws-detail-header">
           <div className="ws-detail-badges">
-            <span className="task-id">{task.id}</span>
             <StatusBadge status={task.status} />
             <span className={`task-priority prio-${task.priority.toLowerCase()}`}>
               {task.priority} Priority

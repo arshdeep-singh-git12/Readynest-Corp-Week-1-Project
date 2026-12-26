@@ -14,10 +14,46 @@ import {
 } from "./services/api";
 
 const THEME_KEY = "worksphere_theme_v1";
+const VIEW_KEY = "worksphere_view_v1";
+const USER_CACHE_KEY = "worksphere_user_v1";
+const WORKSPACE_CACHE_KEY = "worksphere_workspace_v1";
+
+function readCachedUser() {
+  if (!getToken()) return null;
+  try {
+    const raw = sessionStorage.getItem(USER_CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function readCachedWorkspace(userId) {
+  if (!userId || !getToken()) return null;
+  try {
+    const raw = sessionStorage.getItem(WORKSPACE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed?.userId === userId ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 export default function App() {
-  const [user, setUser] = useState(null);
-  const [view, setView] = useState("landing");
+  const [user, setUser] = useState(() => readCachedUser());
+  const [view, setView] = useState(() => {
+    if (readCachedUser()) return "dashboard";
+    try {
+      const saved = sessionStorage.getItem(VIEW_KEY);
+      if (saved === "login" || saved === "register" || saved === "landing") {
+        return saved;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return "landing";
+  });
   const [theme, setTheme] = useState(() => {
     try {
       return localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
@@ -26,13 +62,18 @@ export default function App() {
     }
   });
 
-  const [tasks, setTasks] = useState([]);
-  const [employees, setEmployees] = useState([]);
-  const [activities, setActivities] = useState([]);
-  const [notifications, setNotifications] = useState([]);
-  const [users, setUsers] = useState([]);
-  const [teams, setTeams] = useState([]);
-  const [projects, setProjects] = useState([]);
+  const [initialCache] = useState(() => {
+    const cachedUser = readCachedUser();
+    return readCachedWorkspace(cachedUser?.id) || {};
+  });
+
+  const [tasks, setTasks] = useState(() => initialCache.tasks || []);
+  const [employees, setEmployees] = useState(() => initialCache.employees || []);
+  const [activities, setActivities] = useState(() => initialCache.activities || []);
+  const [notifications, setNotifications] = useState(() => initialCache.notifications || []);
+  const [users, setUsers] = useState(() => initialCache.users || []);
+  const [teams, setTeams] = useState(() => initialCache.teams || []);
+  const [projects, setProjects] = useState(() => initialCache.projects || []);
 
   useEffect(() => {
     try {
@@ -41,6 +82,44 @@ export default function App() {
       // Ignore storage errors
     }
   }, [theme]);
+
+  useEffect(() => {
+    try {
+      if (user) {
+        sessionStorage.setItem(USER_CACHE_KEY, JSON.stringify(user));
+        sessionStorage.setItem(
+          WORKSPACE_CACHE_KEY,
+          JSON.stringify({
+            userId: user.id,
+            tasks,
+            employees,
+            activities,
+            notifications,
+            users,
+            teams,
+            projects,
+          })
+        );
+      } else {
+        sessionStorage.removeItem(USER_CACHE_KEY);
+        sessionStorage.removeItem(WORKSPACE_CACHE_KEY);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [user, tasks, employees, activities, notifications, users, teams, projects]);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(VIEW_KEY, view);
+      const targetHash = view === "landing" ? "#/" : `#/${view}`;
+      if (window.location.hash !== targetHash) {
+        window.history.replaceState(null, "", targetHash);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [view]);
 
   const loadWorkspaceForUser = useCallback(async (authUser) => {
     if (!authUser) return;
@@ -89,7 +168,7 @@ export default function App() {
     }
   }, []);
 
-  // Restore existing JWT session on reload
+  // Restore existing JWT session on reload & refresh data in background
   useEffect(() => {
     const token = getToken();
     if (!token) return;
@@ -98,35 +177,56 @@ export default function App() {
       .me()
       .then(async (currentUser) => {
         if (!active) return;
-        await loadWorkspaceForUser(currentUser);
-        if (!active) return;
         setUser(currentUser);
         setView("dashboard");
+        await loadWorkspaceForUser(currentUser);
       })
       .catch(() => {
         setToken(null);
+        if (active) {
+          setUser(null);
+          setView("login");
+        }
       });
     return () => {
       active = false;
     };
   }, [loadWorkspaceForUser]);
 
-  // Keep tasks & notifications synced across tabs on window focus / interval
+  const toggleTheme = () => {
+    setTheme((t) => (t === "light" ? "dark" : "light"));
+  };
+
+  // Keep workspace tasks, notifications, and activity logs in sync across tabs
   useEffect(() => {
-    if (!user) return undefined;
+    if (view !== "dashboard" || !user) return;
     const sync = () => {
       loadWorkspaceForUser(user).catch(() => {});
     };
+    const intervalId = setInterval(sync, 15000);
     window.addEventListener("focus", sync);
-    const interval = setInterval(sync, 15000);
+    let channel;
+    if (typeof BroadcastChannel !== "undefined") {
+      channel = new BroadcastChannel("worksphere_sync_v1");
+      channel.onmessage = sync;
+    }
     return () => {
+      clearInterval(intervalId);
       window.removeEventListener("focus", sync);
-      clearInterval(interval);
+      if (channel) channel.close();
     };
-  }, [user, loadWorkspaceForUser]);
+  }, [view, user, loadWorkspaceForUser]);
 
-  const toggleTheme = () => {
-    setTheme((t) => (t === "light" ? "dark" : "light"));
+  const broadcastSync = () => {
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        const ch = new BroadcastChannel("worksphere_sync_v1");
+        ch.postMessage("refresh");
+        ch.close();
+      }
+    } catch {
+      // Ignore BroadcastChannel errors
+    }
   };
 
   const handleLogin = async ({ email, password }) => {
@@ -164,6 +264,15 @@ export default function App() {
     setTeams([]);
     setProjects([]);
     setActivities([]);
+    try {
+      Object.keys(sessionStorage).forEach((k) => {
+        if (k.startsWith("worksphere_")) {
+          sessionStorage.removeItem(k);
+        }
+      });
+    } catch {
+      // Ignore storage errors
+    }
     setView("landing");
   };
 
@@ -183,12 +292,14 @@ export default function App() {
   const handleStartWork = async (taskId) => {
     const updated = await employeeApi.startTask(taskId);
     setTasks((prev) => prev.map((t) => (t.id === taskId ? updated : t)));
+    broadcastSync();
   };
 
   const handleCreateTask = async (data) => {
     const created = await managerApi.createTask(data);
     setTasks((prev) => [created, ...prev]);
     await refreshActivities();
+    broadcastSync();
   };
 
   const handleSubmitWork = async (taskId, submissionData) => {
@@ -207,23 +318,27 @@ export default function App() {
     const updated = await employeeApi.submitWork(taskId, payload);
     setTasks((prev) => prev.map((t) => (t.id === taskId ? updated : t)));
     await refreshActivities();
+    broadcastSync();
   };
 
   const handleOpenReview = async (taskId) => {
     const updated = await managerApi.openReview(taskId);
     setTasks((prev) => prev.map((t) => (t.id === taskId ? updated : t)));
+    broadcastSync();
   };
 
   const handleApproveTask = async (taskId, feedback) => {
     const updated = await managerApi.approveTask(taskId, feedback);
     setTasks((prev) => prev.map((t) => (t.id === taskId ? updated : t)));
     await refreshActivities();
+    broadcastSync();
   };
 
   const handleRequestChanges = async (taskId, feedback) => {
     const updated = await managerApi.requestChanges(taskId, feedback);
     setTasks((prev) => prev.map((t) => (t.id === taskId ? updated : t)));
     await refreshActivities();
+    broadcastSync();
   };
 
   // Manager Team handlers
@@ -289,6 +404,14 @@ export default function App() {
       setProjects((prev) => [...prev, created]);
       await refreshActivities();
     }
+    broadcastSync();
+  };
+
+  const handleCompleteProject = async (projId, payload) => {
+    const updated = await managerApi.completeProject(projId, payload);
+    setProjects((prev) => prev.map((p) => (p.id === projId ? updated : p)));
+    await refreshActivities();
+    broadcastSync();
   };
 
   const handleMarkNotificationsRead = async () => {
@@ -323,6 +446,7 @@ export default function App() {
         onCreateTeam={handleCreateTeam}
         onUpdateTeam={handleUpdateTeam}
         onSaveProject={handleSaveProject}
+        onCompleteProject={handleCompleteProject}
         onLogout={handleLogout}
         theme={theme}
         onToggleTheme={toggleTheme}
