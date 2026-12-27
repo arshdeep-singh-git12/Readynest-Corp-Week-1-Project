@@ -2,13 +2,33 @@ import { useState } from "react";
 import BrandLogo from "../components/BrandLogo";
 import "./login.css";
 
-const WORKSPACE_SUMMARY = {
-  title: "Role-Based Portals",
-  desc: "Admin · Manager · Employee",
-  items: [
-    "Manage users, teams & role permissions",
-    "Track Kanban progress, reviews & queries",
-  ],
+const ROLES = ["Admin", "Manager", "Employee"];
+
+const ROLE_SUMMARIES = {
+  Admin: {
+    title: "Admin Workspace",
+    desc: "Full organization control",
+    items: [
+      "Manage users, teams & role permissions",
+      "Monitor all projects & delivery health",
+    ],
+  },
+  Manager: {
+    title: "Manager Workspace",
+    desc: "Sprint & team execution",
+    items: [
+      "Create projects & assign team tasks",
+      "Review submissions & track team workload",
+    ],
+  },
+  Employee: {
+    title: "Employee Workspace",
+    desc: "Focused daily delivery",
+    items: [
+      "View assigned tasks & priorities",
+      "Submit work for review & track feedback",
+    ],
+  },
 };
 
 export default function Login({
@@ -23,6 +43,7 @@ export default function Login({
     password: "",
     remember: false,
   });
+  const [selectedRole, setSelectedRole] = useState("Employee");
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState("");
@@ -38,6 +59,7 @@ export default function Login({
     }
   };
 
+  const roleSummary = ROLE_SUMMARIES[selectedRole];
   const isDark = theme === "dark";
 
   const handleChange = (e) => {
@@ -127,11 +149,11 @@ export default function Login({
           <div className="bento-grid">
             <div className="bento-role-card">
               <div className="bento-card-top">
-                <span className="bento-badge">{WORKSPACE_SUMMARY.title}</span>
-                <span className="bento-sub">{WORKSPACE_SUMMARY.desc}</span>
+                <span className="bento-badge">{roleSummary.title}</span>
+                <span className="bento-sub">{roleSummary.desc}</span>
               </div>
               <ul className="bento-list">
-                {WORKSPACE_SUMMARY.items.map((item) => (
+                {roleSummary.items.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
               </ul>
@@ -180,7 +202,34 @@ export default function Login({
           <form className="login-card" onSubmit={handleSubmit} noValidate>
             <div className="card-heading">
               <h2>Sign in</h2>
-              <p>Enter your WorkSphere credentials to continue</p>
+              <p>Select your role and enter your credentials</p>
+            </div>
+
+            <div className="role-section">
+              <span className="field-label" id="role-group-label">
+                Role
+              </span>
+              <div
+                className="role-tabs"
+                role="group"
+                aria-labelledby="role-group-label"
+              >
+                {ROLES.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    className={`role-tab ${
+                      selectedRole === r ? "active" : ""
+                    }`}
+                    onClick={() => {
+                      setSelectedRole(r);
+                      setNotice("");
+                    }}
+                  >
+                    {r}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="field-group">
