@@ -1,38 +1,14 @@
 import { useState } from "react";
 import BrandLogo from "../components/BrandLogo";
-import { DEMO_ACCOUNTS } from "../services/authService";
 import "./login.css";
 
-const ROLES = ["Admin", "Manager", "Employee"];
-
-const ROLE_SUMMARIES = {
-  Admin: {
-    email: DEMO_ACCOUNTS.Admin.email,
-    title: "Admin Workspace",
-    desc: "Full organization control",
-    items: [
-      "Manage users, teams & role permissions",
-      "Monitor all projects & delivery health",
-    ],
-  },
-  Manager: {
-    email: DEMO_ACCOUNTS.Manager.email,
-    title: "Manager Workspace",
-    desc: "Sprint & team execution",
-    items: [
-      "Create projects & assign team tasks",
-      "Review submissions & track team workload",
-    ],
-  },
-  Employee: {
-    email: DEMO_ACCOUNTS.Employee.email,
-    title: "Employee Workspace",
-    desc: "Focused daily delivery",
-    items: [
-      "View assigned tasks & priorities",
-      "Submit work for review & track feedback",
-    ],
-  },
+const WORKSPACE_SUMMARY = {
+  title: "Role-Based Portals",
+  desc: "Admin · Manager · Employee",
+  items: [
+    "Manage users, teams & role permissions",
+    "Track Kanban progress, reviews & queries",
+  ],
 };
 
 export default function Login({
@@ -47,7 +23,6 @@ export default function Login({
     password: "",
     remember: false,
   });
-  const [demoPreviewRole, setDemoPreviewRole] = useState("Employee");
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState("");
@@ -63,7 +38,6 @@ export default function Login({
     }
   };
 
-  const roleSummary = ROLE_SUMMARIES[demoPreviewRole];
   const isDark = theme === "dark";
 
   const handleChange = (e) => {
@@ -74,17 +48,6 @@ export default function Login({
     }));
     setErrors((prev) => ({ ...prev, [name]: "", auth: "" }));
     setNotice("");
-  };
-
-  const handleDemoAccountSelect = (role) => {
-    setDemoPreviewRole(role);
-    setForm((prev) => ({
-      ...prev,
-      email: ROLE_SUMMARIES[role].email,
-      password: "Password@123",
-    }));
-    setErrors({});
-    setNotice(`Demo account filled for ${role} (${ROLE_SUMMARIES[role].email}).`);
   };
 
   const validate = () => {
@@ -164,11 +127,11 @@ export default function Login({
           <div className="bento-grid">
             <div className="bento-role-card">
               <div className="bento-card-top">
-                <span className="bento-badge">{roleSummary.title}</span>
-                <span className="bento-sub">{roleSummary.desc}</span>
+                <span className="bento-badge">{WORKSPACE_SUMMARY.title}</span>
+                <span className="bento-sub">{WORKSPACE_SUMMARY.desc}</span>
               </div>
               <ul className="bento-list">
-                {roleSummary.items.map((item) => (
+                {WORKSPACE_SUMMARY.items.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
               </ul>
@@ -217,31 +180,7 @@ export default function Login({
           <form className="login-card" onSubmit={handleSubmit} noValidate>
             <div className="card-heading">
               <h2>Sign in</h2>
-              <p>Select your role and enter your credentials</p>
-            </div>
-
-            <div className="role-section">
-              <span className="field-label" id="role-group-label">
-                Quick-fill demo account
-              </span>
-              <div
-                className="role-tabs"
-                role="group"
-                aria-labelledby="role-group-label"
-              >
-                {ROLES.map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    className={`role-tab ${
-                      demoPreviewRole === r ? "active" : ""
-                    }`}
-                    onClick={() => handleDemoAccountSelect(r)}
-                  >
-                    {r}
-                  </button>
-                ))}
-              </div>
+              <p>Enter your WorkSphere credentials to continue</p>
             </div>
 
             <div className="field-group">
@@ -310,7 +249,7 @@ export default function Login({
                 className="text-link"
                 onClick={() =>
                   setNotice(
-                    "Password reset will connect to backend auth in Week 2."
+                    "Forgot your password? Ask your Admin to reset it via Users & Roles."
                   )
                 }
               >
