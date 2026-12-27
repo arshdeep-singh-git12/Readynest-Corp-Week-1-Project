@@ -7,7 +7,7 @@ COPY pom.xml .
 RUN chmod +x mvnw && ./mvnw dependency:go-offline -B
 
 COPY src src
-RUN ./mvnw clean package -DskipTests
+RUN cp src/main/resources/application.properties.example src/main/resources/application.properties && ./mvnw clean package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
