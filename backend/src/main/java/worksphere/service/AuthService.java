@@ -64,13 +64,10 @@ public class AuthService {
         user.setRole(Role.EMPLOYEE);
         user.setDesignation("Team Member");
         user.setSkills("React");
-        user.setTeamName("WorkSphere UI");
+        user.setTeamName("Unassigned");
         user.setStatus("Active");
         user.setJoinedDate(LocalDate.now());
-
-        // Assign to default manager Priya Sharma if present
-        userRepo.findByEmailIgnoreCase("manager@worksphere.io")
-                .ifPresent(mgr -> user.setManagerId(mgr.getId()));
+        user.setManagerId(null);
 
         User saved = userRepo.save(user);
         activityService.log("team", saved.getName(), "WorkSphere", "Registered new Employee account");

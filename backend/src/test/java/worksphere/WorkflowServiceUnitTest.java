@@ -5,6 +5,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import worksphere.dto.WorkspaceDtos.ActivityDto;
 import worksphere.dto.WorkspaceDtos.CompleteProjectRequest;
 import worksphere.entity.*;
 import worksphere.exception.ApiException;
@@ -126,5 +127,29 @@ class WorkflowServiceUnitTest {
         assertEquals("https://erp.vercel.app", dto.finalLiveUrl());
         assertNotNull(dto.completedAt());
         verify(activityService).notifyUser(eq(1L), eq("approved"), contains("Project Completed"), anyString());
+    }
+
+    @Test
+    void getEmployeeActivitiesExcludesAdminAndOtherTeamTasks() {
+        User emp = new User();
+        emp.setId(4L);
+        emp.setName("Arshdeep Singh");
+
+        Task myTask = new Task();
+        myTask.setTitle("Build API");
+
+        when(taskRepo.findByAssigneeId(4L)).thenReturn(List.of(myTask));
+        when(activityService.getAll()).thenReturn(List.of(
+                new ActivityDto(1L, "team", "Admin", "Secret Project", "Assigned", "now"),
+                new ActivityDto(2L, "team", "Priya Sharma", "Build API", "Assigned to Arshdeep Singh", "now"),
+                new ActivityDto(3L, "submitted", "Arshdeep Singh", "Build API", "Submitted", "now"),
+                new ActivityDto(4L, "team", "Meera Nair", "Other Task", "Assigned to Rohan", "now")
+        ));
+
+        var scoped = workflowService.getEmployeeActivities(emp);
+
+        assertEquals(2, scoped.size());
+        assertTrue(scoped.stream().noneMatch(a -> "Admin".equals(a.actor())));
+        assertTrue(scoped.stream().noneMatch(a -> "Other Task".equals(a.target())));
     }
 }

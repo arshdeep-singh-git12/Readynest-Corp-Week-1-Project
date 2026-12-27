@@ -7,23 +7,23 @@ import { TASK_STATUS } from "../data/tasks";
 
 export const DEMO_ACCOUNTS = {
   Admin: {
-    id: "USR-07",
-    name: "Vikram Malhotra",
+    id: "USR-01",
+    name: "Arshdeep Singh",
     email: "admin@worksphere.io",
     role: "Admin",
     password: "Password@123",
   },
   Manager: {
     id: "USR-02",
-    name: "Priya Sharma",
-    email: "manager@worksphere.io",
+    name: "Daman",
+    email: "daman@worksphere.io",
     role: "Manager",
     password: "Password@123",
   },
   Employee: {
-    id: "USR-01",
-    name: "Arshdeep Singh",
-    email: "employee@worksphere.io",
+    id: "USR-04",
+    name: "Bipan",
+    email: "bipan@worksphere.io",
     role: "Employee",
     password: "Password@123",
   },

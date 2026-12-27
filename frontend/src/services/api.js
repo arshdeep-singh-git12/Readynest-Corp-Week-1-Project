@@ -1,5 +1,14 @@
-const API_BASE = "http://localhost:8080/api";
+const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
+const API_ORIGIN = API_BASE.replace(/\/api\/?$/, "");
 const TOKEN_KEY = "worksphere_token_v1";
+
+export function buildAuthFileUrl(url) {
+  if (!url) return "";
+  if (url.startsWith("blob:") || url.startsWith("data:")) return url;
+  const resolved = url.startsWith("/") ? `${API_ORIGIN}${url}` : url;
+  const token = getToken();
+  return token ? `${resolved}?token=${encodeURIComponent(token)}` : resolved;
+}
 
 export function getToken() {
   try {
@@ -84,6 +93,11 @@ export const adminApi = {
     }),
   toggleUserStatus: (id) =>
     request(`/admin/users/${id}/status`, { method: "PATCH" }),
+  resetUserPassword: (id, newPassword) =>
+    request(`/admin/users/${id}/reset-password`, {
+      method: "POST",
+      body: JSON.stringify({ newPassword }),
+    }),
   getTeams: () => request("/admin/teams"),
   createTeam: (payload) =>
     request("/admin/teams", { method: "POST", body: JSON.stringify(payload) }),
@@ -142,6 +156,12 @@ export const managerApi = {
   removeTeamMember: (employeeId) =>
     request(`/manager/team/${employeeId}`, { method: "DELETE" }),
   getActivities: () => request("/manager/activities"),
+  getQueries: () => request("/manager/queries"),
+  replyQuery: (id, reply) =>
+    request(`/manager/queries/${id}/reply`, {
+      method: "POST",
+      body: JSON.stringify({ reply }),
+    }),
 };
 
 export const notificationsApi = {
@@ -160,6 +180,12 @@ export const employeeApi = {
     }),
   getTeam: () => request("/employee/team"),
   getActivities: () => request("/employee/activities"),
+  getTaskQueries: (id) => request(`/employee/tasks/${id}/queries`),
+  askTaskQuery: (id, question) =>
+    request(`/employee/tasks/${id}/queries`, {
+      method: "POST",
+      body: JSON.stringify({ question }),
+    }),
 };
 
 export const filesApi = {

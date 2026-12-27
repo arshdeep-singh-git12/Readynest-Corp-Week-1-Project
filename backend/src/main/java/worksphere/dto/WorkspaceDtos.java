@@ -95,6 +95,12 @@ public class WorkspaceDtos {
         String designation
     ) {}
 
+    public record ResetPasswordRequest(
+        @NotBlank(message = "New password is required")
+        @Size(min = 6, message = "Password must be at least 6 characters")
+        String newPassword
+    ) {}
+
     public record TeamDto(
         Long id,
         String name,
@@ -150,5 +156,33 @@ public class WorkspaceDtos {
         String target,
         String detail,
         String timestamp
+    ) {}
+
+    public record TaskQueryDto(
+        Long id,
+        Long taskId,
+        String taskTitle,
+        Long projectId,
+        String projectName,
+        Long employeeId,
+        String employeeName,
+        String employeeEmail,
+        Long managerId,
+        String managerName,
+        String question,
+        String reply,
+        String status,
+        String createdAt,
+        String repliedAt
+    ) {}
+
+    public record AskQueryRequest(
+        @NotBlank(message = "Question is required")
+        String question
+    ) {}
+
+    public record ReplyQueryRequest(
+        @NotBlank(message = "Reply is required")
+        String reply
     ) {}
 }

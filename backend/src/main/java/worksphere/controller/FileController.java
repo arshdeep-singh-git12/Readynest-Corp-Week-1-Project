@@ -58,7 +58,7 @@ public class FileController {
         entity.setData(file.getBytes());
 
         UploadedFile saved = fileRepo.save(entity);
-        String url = "http://localhost:8080/api/files/" + saved.getId();
+        String url = "/api/files/" + saved.getId();
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new FileAttachmentDto(saved.getName(), saved.getSizeLabel(), saved.getContentType(), url));
@@ -80,9 +80,12 @@ public class FileController {
                 ? "inline"
                 : "attachment";
 
+        String safeName = (file.getName() != null ? file.getName() : "attachment")
+                .replaceAll("[\"\\r\\n\\\\/]", "_");
+
         return ResponseEntity.ok()
                 .contentType(mediaType)
-                .header(HttpHeaders.CONTENT_DISPOSITION, disposition + "; filename=\"" + file.getName() + "\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition + "; filename=\"" + safeName + "\"")
                 .body(file.getData());
     }
 

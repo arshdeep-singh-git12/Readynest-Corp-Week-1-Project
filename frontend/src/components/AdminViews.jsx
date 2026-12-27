@@ -13,11 +13,13 @@ export function AdminUsersView({
   onAddUser,
   onUpdateUser,
   onToggleUserStatus,
+  onResetUserPassword,
 }) {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
   const [modalUser, setModalUser] = useState(null); // null | "new" | userObj
   const [confirmDeactivate, setConfirmDeactivate] = useState(null);
+  const [resetTarget, setResetTarget] = useState(null);
 
   const filtered = users.filter((u) => {
     if (roleFilter !== "ALL" && u.role !== roleFilter) return false;
@@ -130,6 +132,15 @@ export function AdminUsersView({
                       >
                         Edit
                       </button>
+                      {u.role !== "Admin" && onResetUserPassword && (
+                        <button
+                          type="button"
+                          className="ws-file-btn"
+                          onClick={() => setResetTarget(u)}
+                        >
+                          Reset Password
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="ws-file-btn"
@@ -202,17 +213,127 @@ export function AdminUsersView({
         <UserFormModal
           initial={modalUser === "new" ? null : modalUser}
           onClose={() => setModalUser(null)}
-          onSave={(data) => {
-            if (modalUser === "new") {
-              onAddUser(data);
-            } else {
-              onUpdateUser(modalUser.id, data);
+          onSave={async (data) => {
+            try {
+              if (modalUser === "new") {
+                await onAddUser(data);
+              } else {
+                await onUpdateUser(modalUser.id, data);
+              }
+              setModalUser(null);
+            } catch {
+              // Error toast is displayed by dashboard handler
             }
-            setModalUser(null);
+          }}
+        />
+      )}
+
+      {resetTarget && (
+        <ResetPasswordModal
+          user={resetTarget}
+          onClose={() => setResetTarget(null)}
+          onSubmit={async (newPassword) => {
+            await onResetUserPassword(resetTarget.id, newPassword, resetTarget.name);
+            setResetTarget(null);
           }}
         />
       )}
     </section>
+  );
+}
+
+function ResetPasswordModal({ user, onClose, onSubmit }) {
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (newPassword.length < 6) {
+      setError("New password must be at least 6 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      await onSubmit(newPassword);
+    } catch (err) {
+      setError(err.message || "Could not reset password.");
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="ws-modal-backdrop" role="dialog" aria-modal="true">
+      <div className="ws-modal">
+        <header className="ws-modal-header">
+          <div>
+            <span className="ws-breadcrumb">
+              {user.role} · {user.email}
+            </span>
+            <h2>Emergency Password Reset</h2>
+          </div>
+          <button type="button" className="ws-modal-close" onClick={onClose}>
+            ✕
+          </button>
+        </header>
+        <form className="ws-modal-form" onSubmit={handleSubmit}>
+          <p className="ws-detail-desc" style={{ margin: 0 }}>
+            Set a new password for <strong>{user.name}</strong>. They will be
+            notified and can sign in immediately with the new password.
+          </p>
+          <div className="ws-field">
+            <label htmlFor="admin-reset-pw">New Password *</label>
+            <input
+              id="admin-reset-pw"
+              type="password"
+              placeholder="At least 6 characters"
+              value={newPassword}
+              onChange={(e) => {
+                setNewPassword(e.target.value);
+                setError("");
+              }}
+            />
+          </div>
+          <div className="ws-field">
+            <label htmlFor="admin-reset-pw-confirm">Confirm Password *</label>
+            <input
+              id="admin-reset-pw-confirm"
+              type="password"
+              placeholder="Re-enter new password"
+              value={confirmPassword}
+              onChange={(e) => {
+                setConfirmPassword(e.target.value);
+                setError("");
+              }}
+            />
+          </div>
+          {error && <p className="ws-error">{error}</p>}
+          <div className="ws-modal-actions">
+            <button
+              type="button"
+              className="ws-btn-secondary"
+              onClick={onClose}
+              disabled={saving}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="primary-dark-btn"
+              disabled={saving}
+            >
+              {saving ? "Updating..." : "Update Password"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }
 

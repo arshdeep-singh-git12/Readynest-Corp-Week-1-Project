@@ -105,4 +105,17 @@ public class ManagerController {
     public List<ActivityDto> getActivities(@AuthenticationPrincipal User manager) {
         return workflowService.getManagerActivities(manager);
     }
+
+    @GetMapping("/queries")
+    public List<TaskQueryDto> getQueries(@AuthenticationPrincipal User manager) {
+        return workflowService.getManagerQueries(manager);
+    }
+
+    @PostMapping("/queries/{id}/reply")
+    public TaskQueryDto replyQuery(
+            @PathVariable Long id,
+            @Valid @RequestBody ReplyQueryRequest req,
+            @AuthenticationPrincipal User manager) {
+        return workflowService.replyToQuery(id, req, manager);
+    }
 }

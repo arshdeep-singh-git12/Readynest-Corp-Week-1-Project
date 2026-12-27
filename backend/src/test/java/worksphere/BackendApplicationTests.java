@@ -58,7 +58,7 @@ class BackendApplicationTests {
 
     @Test
     void employeeCannotOpenManagerReview() {
-        User employee = userRepository.findByEmailIgnoreCase("employee@worksphere.io").orElseThrow();
+        User employee = userRepository.findByEmailIgnoreCase("bipan@worksphere.io").orElseThrow();
         var tasks = workflowService.getEmployeeTasks(employee);
         assertFalse(tasks.isEmpty());
         Long taskId = tasks.get(0).id();

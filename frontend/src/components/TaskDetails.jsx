@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { formatDateLabel, isTaskOverdue, TASK_STATUS } from "../data/tasks";
+import { employeeApi } from "../services/api";
 import StatusBadge from "./StatusBadge";
 import "./ReviewViews.css";
 
@@ -7,7 +9,45 @@ export default function TaskDetails({
   onBack,
   onStartWork,
   onOpenSubmitModal,
+  onQuerySent,
 }) {
+  const [queries, setQueries] = useState([]);
+  const [question, setQuestion] = useState("");
+  const [queryError, setQueryError] = useState("");
+  const [sendingQuery, setSendingQuery] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    employeeApi
+      .getTaskQueries(task.id)
+      .then((list) => {
+        if (active) setQueries(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [task.id]);
+
+  const handleAskSubmit = async (e) => {
+    e.preventDefault();
+    if (question.trim().length < 5) {
+      setQueryError("Please enter a question (at least 5 characters).");
+      return;
+    }
+    setSendingQuery(true);
+    setQueryError("");
+    try {
+      const created = await employeeApi.askTaskQuery(task.id, question.trim());
+      setQueries((prev) => [created, ...prev]);
+      setQuestion("");
+      onQuerySent?.();
+    } catch (err) {
+      setQueryError(err.message || "Could not send query.");
+    } finally {
+      setSendingQuery(false);
+    }
+  };
   const canStartWork = task.status === TASK_STATUS.TODO;
   const canStartRework = task.status === TASK_STATUS.CHANGES_REQUESTED;
   const canSubmit = task.status === TASK_STATUS.IN_PROGRESS;
@@ -172,6 +212,94 @@ export default function TaskDetails({
                 <strong>Comments:</strong> {task.submission.comments}
               </p>
             )}
+          </div>
+        )}
+      </div>
+
+      <div className="ws-detail-card" style={{ marginTop: "1rem" }}>
+        <h3>Ask Manager ({task.manager || "Manager"})</h3>
+        <p className="ws-detail-desc" style={{ marginBottom: "0.75rem" }}>
+          Have a question or blocker related to <strong>{task.project}</strong> or this task? Send it directly to your manager.
+        </p>
+
+        <form className="ws-modal-form" onSubmit={handleAskSubmit} style={{ marginBottom: "1rem" }}>
+          <div className="ws-field">
+            <label htmlFor="ask-manager-input">Your Question</label>
+            <textarea
+              id="ask-manager-input"
+              rows={3}
+              placeholder={`Ask ${task.manager || "your manager"} about ${task.project}...`}
+              value={question}
+              onChange={(e) => {
+                setQuestion(e.target.value);
+                setQueryError("");
+              }}
+            />
+          </div>
+          {queryError && <p className="ws-error">{queryError}</p>}
+          <div>
+            <button
+              type="submit"
+              className="primary-dark-btn"
+              disabled={sendingQuery}
+            >
+              {sendingQuery ? "Sending..." : "Ask Manager"}
+            </button>
+          </div>
+        </form>
+
+        {queries.length > 0 && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+            {queries.map((q) => (
+              <div
+                key={q.id}
+                style={{
+                  padding: "0.85rem 1rem",
+                  borderRadius: "10px",
+                  border: "1px solid rgba(148, 163, 184, 0.28)",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "0.5rem",
+                    marginBottom: "0.35rem",
+                  }}
+                >
+                  <strong style={{ fontSize: "0.84rem" }}>Your Query</strong>
+                  <span
+                    className={`emp-status-pill ${
+                      q.status === "ANSWERED" ? "is-active" : "is-leave"
+                    }`}
+                  >
+                    {q.status === "ANSWERED" ? "Answered" : "Open"}
+                  </span>
+                </div>
+                <p style={{ margin: "0 0 0.25rem", fontSize: "0.88rem" }}>
+                  {q.question}
+                </p>
+                <span className="ws-muted" style={{ fontSize: "0.76rem" }}>
+                  {q.createdAt}
+                </span>
+
+                {q.reply && (
+                  <div
+                    style={{
+                      marginTop: "0.65rem",
+                      paddingTop: "0.6rem",
+                      borderTop: "1px solid rgba(148, 163, 184, 0.2)",
+                    }}
+                  >
+                    <strong style={{ fontSize: "0.82rem", display: "block", marginBottom: "0.2rem" }}>
+                      {q.managerName || "Manager"} Replied · {q.repliedAt}
+                    </strong>
+                    <p style={{ margin: 0, fontSize: "0.86rem" }}>{q.reply}</p>
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
         )}
       </div>

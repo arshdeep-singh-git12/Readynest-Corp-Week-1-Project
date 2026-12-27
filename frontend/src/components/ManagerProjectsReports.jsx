@@ -804,7 +804,7 @@ function CompleteProjectModal({ project, onClose, onSubmit }) {
             </button>
             <button
               type="submit"
-              className="ws-btn-primary"
+              className="primary-dark-btn"
               disabled={submitting}
             >
               {submitting ? "Submitting..." : "Submit to Admin"}
@@ -813,5 +813,188 @@ function CompleteProjectModal({ project, onClose, onSubmit }) {
         </form>
       </div>
     </div>
+  );
+}
+
+export function ManagerQueriesView({ queries = [], projects = [], onReply }) {
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [projectFilter, setProjectFilter] = useState("ALL");
+  const [replyDrafts, setReplyDrafts] = useState({});
+  const [sendingId, setSendingId] = useState(null);
+  const [errorId, setErrorId] = useState(null);
+
+  const projectNames = [
+    "ALL",
+    ...new Set([
+      ...projects.map((p) => p.name),
+      ...queries.map((q) => q.projectName).filter(Boolean),
+    ]),
+  ];
+
+  const filtered = queries.filter((q) => {
+    if (statusFilter !== "ALL" && q.status !== statusFilter) return false;
+    if (projectFilter !== "ALL" && q.projectName !== projectFilter)
+      return false;
+    return true;
+  });
+
+  const handleSendReply = async (queryId) => {
+    const text = (replyDrafts[queryId] || "").trim();
+    if (text.length < 2) {
+      setErrorId(queryId);
+      return;
+    }
+    setSendingId(queryId);
+    setErrorId(null);
+    try {
+      await onReply(queryId, text);
+      setReplyDrafts((prev) => ({ ...prev, [queryId]: "" }));
+    } finally {
+      setSendingId(null);
+    }
+  };
+
+  return (
+    <section className="ws-section" aria-label="Project queries from employees">
+      <div className="team-header-row">
+        <div>
+          <h2>Project Queries ({filtered.length})</h2>
+          <p className="team-sub">
+            Questions submitted by employees on your assigned projects and tasks.
+          </p>
+        </div>
+      </div>
+
+      <div className="ws-pill-toolbar" style={{ marginBottom: "1rem" }}>
+        <div className="ws-pill-group" role="group" aria-label="Filter by status">
+          <span className="ws-pill-label">Status:</span>
+          {[
+            { id: "ALL", label: "All" },
+            { id: "OPEN", label: "Open" },
+            { id: "ANSWERED", label: "Answered" },
+          ].map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className={`ws-filter-pill ${statusFilter === s.id ? "active" : ""}`}
+              onClick={() => setStatusFilter(s.id)}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="ws-pill-group" role="group" aria-label="Filter by project">
+          <span className="ws-pill-label">Project:</span>
+          {projectNames.map((proj) => (
+            <button
+              key={proj}
+              type="button"
+              className={`ws-filter-pill ${projectFilter === proj ? "active" : ""}`}
+              onClick={() => setProjectFilter(proj)}
+            >
+              {proj === "ALL" ? "All" : proj}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="ws-empty-state">
+          No project queries match the selected filters.
+        </div>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+          {filtered.map((q) => (
+            <article key={q.id} className="ws-detail-card">
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "0.75rem",
+                  marginBottom: "0.55rem",
+                }}
+              >
+                <div>
+                  <span className="ws-breadcrumb">
+                    {q.projectName} · {q.taskTitle}
+                  </span>
+                  <h3 style={{ margin: "0.15rem 0 0" }}>
+                    {q.employeeName}{" "}
+                    <span className="ws-muted" style={{ fontWeight: 400, fontSize: "0.82rem" }}>
+                      ({q.employeeEmail})
+                    </span>
+                  </h3>
+                </div>
+                <span
+                  className={`emp-status-pill ${
+                    q.status === "ANSWERED" ? "is-active" : "is-leave"
+                  }`}
+                >
+                  {q.status === "ANSWERED" ? "Answered" : "Open"}
+                </span>
+              </div>
+
+              <p className="ws-detail-desc" style={{ marginBottom: "0.35rem" }}>
+                {q.question}
+              </p>
+              <span className="ws-muted" style={{ fontSize: "0.76rem", display: "block", marginBottom: "0.75rem" }}>
+                Asked {q.createdAt}
+              </span>
+
+              {q.reply ? (
+                <div
+                  style={{
+                    padding: "0.75rem 0.95rem",
+                    borderRadius: "10px",
+                    background: "rgba(16, 185, 129, 0.08)",
+                    border: "1px solid rgba(16, 185, 129, 0.25)",
+                  }}
+                >
+                  <strong style={{ fontSize: "0.82rem", display: "block", marginBottom: "0.2rem" }}>
+                    Your Reply · {q.repliedAt}
+                  </strong>
+                  <p style={{ margin: 0, fontSize: "0.88rem" }}>{q.reply}</p>
+                </div>
+              ) : (
+                <div className="ws-modal-form" style={{ gap: "0.55rem" }}>
+                  <div className="ws-field">
+                    <label htmlFor={`reply-${q.id}`}>Reply to {q.employeeName}</label>
+                    <textarea
+                      id={`reply-${q.id}`}
+                      rows={2}
+                      placeholder="Write your answer or guidance..."
+                      value={replyDrafts[q.id] || ""}
+                      onChange={(e) => {
+                        setReplyDrafts((prev) => ({
+                          ...prev,
+                          [q.id]: e.target.value,
+                        }));
+                        if (errorId === q.id) setErrorId(null);
+                      }}
+                    />
+                  </div>
+                  {errorId === q.id && (
+                    <p className="ws-error">Please enter a reply before sending.</p>
+                  )}
+                  <div>
+                    <button
+                      type="button"
+                      className="primary-dark-btn"
+                      disabled={sendingId === q.id}
+                      onClick={() => handleSendReply(q.id)}
+                    >
+                      {sendingId === q.id ? "Sending..." : "Send Reply"}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }

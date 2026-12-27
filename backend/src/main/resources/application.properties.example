@@ -13,6 +13,7 @@ server.port=${PORT:8080}
 
 app.jwt.secret=${JWT_SECRET:REPLACE_WITH_A_SECURE_256_BIT_BASE64_OR_HEX_SECRET_KEY_AT_LEAST_32_CHARS}
 app.jwt.expiration-ms=86400000
+app.cors.allowed-origins=${FRONTEND_URL:http://localhost:5173,http://127.0.0.1:5173}
 
 spring.servlet.multipart.max-file-size=10MB
 spring.servlet.multipart.max-request-size=10MB

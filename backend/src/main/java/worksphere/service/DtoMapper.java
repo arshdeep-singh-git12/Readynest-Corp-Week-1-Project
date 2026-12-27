@@ -124,6 +124,26 @@ public final class DtoMapper {
         );
     }
 
+    public static TaskQueryDto toTaskQueryDto(TaskQuery q) {
+        return new TaskQueryDto(
+                q.getId(),
+                q.getTask() != null ? q.getTask().getId() : null,
+                q.getTask() != null ? q.getTask().getTitle() : "Task",
+                q.getProject() != null ? q.getProject().getId() : null,
+                q.getProject() != null ? q.getProject().getName() : "General",
+                q.getEmployee() != null ? q.getEmployee().getId() : null,
+                q.getEmployee() != null ? q.getEmployee().getName() : "Employee",
+                q.getEmployee() != null ? q.getEmployee().getEmail() : "",
+                q.getManager() != null ? q.getManager().getId() : null,
+                q.getManager() != null ? q.getManager().getName() : "Manager",
+                q.getQuestion(),
+                q.getReply(),
+                q.getStatus(),
+                q.getCreatedAtLabel(),
+                q.getRepliedAtLabel()
+        );
+    }
+
     public static String serializeFiles(List<FileAttachmentDto> files) {
         if (files == null || files.isEmpty()) return "[]";
         try {

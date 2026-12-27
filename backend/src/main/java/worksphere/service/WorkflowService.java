@@ -10,6 +10,8 @@ import worksphere.exception.ApiException;
 import worksphere.repository.*;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -21,6 +23,7 @@ public class WorkflowService {
     private final ProjectRepository projectRepo;
     private final UserRepository userRepo;
     private final TeamRepository teamRepo;
+    private final TaskQueryRepository queryRepo;
     private final ActivityService activityService;
 
     public WorkflowService(
@@ -28,11 +31,13 @@ public class WorkflowService {
             ProjectRepository projectRepo,
             UserRepository userRepo,
             TeamRepository teamRepo,
+            TaskQueryRepository queryRepo,
             ActivityService activityService) {
         this.taskRepo = taskRepo;
         this.projectRepo = projectRepo;
         this.userRepo = userRepo;
         this.teamRepo = teamRepo;
+        this.queryRepo = queryRepo;
         this.activityService = activityService;
     }
 
@@ -51,6 +56,18 @@ public class WorkflowService {
         }
         return userRepo.findByManagerId(employee.getManagerId()).stream()
                 .map(DtoMapper::toUserDto)
+                .toList();
+    }
+
+    public List<ActivityDto> getEmployeeActivities(User employee) {
+        Set<String> myTaskTitles = taskRepo.findByAssigneeId(employee.getId()).stream()
+                .map(Task::getTitle)
+                .collect(Collectors.toSet());
+
+        return activityService.getAll().stream()
+                .filter(act -> !"Admin".equalsIgnoreCase(act.actor()))
+                .filter(act -> employee.getName().equalsIgnoreCase(act.actor())
+                        || myTaskTitles.contains(act.target()))
                 .toList();
     }
 
@@ -203,6 +220,68 @@ public class WorkflowService {
                     manager.getName() + " completed and submitted " + saved.getName());
         }
         return DtoMapper.toProjectDto(saved);
+    }
+
+    public List<TaskQueryDto> getTaskQueriesForEmployee(Long taskId, User employee) {
+        Task task = getTaskOrThrow(taskId);
+        ensureEmployeeOwner(task, employee);
+        return queryRepo.findByTaskIdOrderByIdDesc(taskId).stream()
+                .map(DtoMapper::toTaskQueryDto)
+                .toList();
+    }
+
+    @Transactional
+    public TaskQueryDto askTaskQuery(Long taskId, AskQueryRequest req, User employee) {
+        Task task = getTaskOrThrow(taskId);
+        ensureEmployeeOwner(task, employee);
+        User manager = task.getManager() != null
+                ? task.getManager()
+                : (task.getProject() != null ? task.getProject().getManager() : null);
+
+        TaskQuery q = new TaskQuery();
+        q.setTask(task);
+        q.setProject(task.getProject());
+        q.setEmployee(employee);
+        q.setManager(manager);
+        q.setQuestion(req.question().trim());
+        q.setStatus("OPEN");
+        q.setCreatedAtLabel(LocalDateTime.now().format(DateTimeFormatter.ofPattern("MMM dd, yyyy · hh:mm a")));
+
+        TaskQuery saved = queryRepo.save(q);
+        activityService.log("team", employee.getName(), task.getTitle(), "Asked a project query to Manager");
+        if (manager != null) {
+            activityService.notifyUser(manager.getId(), "team",
+                    "New Project Query: " + task.getTitle(),
+                    employee.getName() + " asked: " + saved.getQuestion());
+        }
+        return DtoMapper.toTaskQueryDto(saved);
+    }
+
+    public List<TaskQueryDto> getManagerQueries(User manager) {
+        return queryRepo.findByManagerIdOrderByIdDesc(manager.getId()).stream()
+                .map(DtoMapper::toTaskQueryDto)
+                .toList();
+    }
+
+    @Transactional
+    public TaskQueryDto replyToQuery(Long queryId, ReplyQueryRequest req, User manager) {
+        TaskQuery q = queryRepo.findById(queryId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Query not found."));
+        if (q.getManager() == null || !q.getManager().getId().equals(manager.getId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "You can only reply to queries for your own tasks/projects.");
+        }
+
+        q.setReply(req.reply().trim());
+        q.setStatus("ANSWERED");
+        q.setRepliedAtLabel(LocalDateTime.now().format(DateTimeFormatter.ofPattern("MMM dd, yyyy · hh:mm a")));
+        TaskQuery saved = queryRepo.save(q);
+
+        String taskTitle = q.getTask() != null ? q.getTask().getTitle() : "Project";
+        activityService.log("approved", manager.getName(), taskTitle, "Replied to query from " + q.getEmployee().getName());
+        activityService.notifyUser(q.getEmployee().getId(), "approved",
+                "Manager Replied: " + taskTitle,
+                manager.getName() + " answered your query.");
+        return DtoMapper.toTaskQueryDto(saved);
     }
 
     @Transactional

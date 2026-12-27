@@ -20,6 +20,7 @@ import ManagerTeam from "../components/ManagerTeam";
 import {
   CreateTaskModal,
   ManagerProjectsView,
+  ManagerQueriesView,
   ManagerReportsView,
 } from "../components/ManagerProjectsReports";
 import {
@@ -40,6 +41,7 @@ export default function Dashboard({
   projects,
   activities,
   notifications = [],
+  queries = [],
   onMarkNotificationsRead,
   onUpdateProfile,
   onStartWork,
@@ -53,10 +55,13 @@ export default function Dashboard({
   onAddUser,
   onUpdateUser,
   onToggleUserStatus,
+  onResetUserPassword,
   onCreateTeam,
   onUpdateTeam,
   onSaveProject,
   onCompleteProject,
+  onReplyQuery,
+  onSyncWorkspace,
   onLogout,
   theme,
   onToggleTheme,
@@ -298,6 +303,7 @@ export default function Dashboard({
   };
 
   const unreadNotifCount = notifications.filter((n) => !n.read).length;
+  const openQueriesCount = queries.filter((q) => q.status === "OPEN").length;
 
   return (
     <div className="dashboard-shell" data-theme={theme}>
@@ -315,6 +321,7 @@ export default function Dashboard({
         user={user}
         pendingCount={pendingReviewsCount}
         unreadNotifCount={unreadNotifCount}
+        openQueriesCount={openQueriesCount}
         onLogout={onLogout}
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -448,7 +455,7 @@ export default function Dashboard({
               <p className="page-subtitle">{roleConfig.subtitle}</p>
             </div>
 
-            {roleConfig.actionLabel && activeNav === "Overview" && (
+            {roleConfig.actionLabel && activeNav === "Dashboard" && (
               <button
                 type="button"
                 className="primary-dark-btn"
@@ -600,17 +607,31 @@ export default function Dashboard({
           ) : user.role === "Admin" && activeNav === "Users & Roles" ? (
             <AdminUsersView
               users={users}
-              onAddUser={(data) => {
-                onAddUser(data);
-                notify("User created successfully.");
+              onAddUser={async (data) => {
+                try {
+                  await onAddUser(data);
+                  notify("User created successfully.");
+                } catch (err) {
+                  notify(err.message || "Could not create user.", "error");
+                  throw err;
+                }
               }}
-              onUpdateUser={(id, updates) => {
-                onUpdateUser(id, updates);
-                notify("User updated.");
+              onUpdateUser={async (id, updates) => {
+                try {
+                  await onUpdateUser(id, updates);
+                  notify("User updated.");
+                } catch (err) {
+                  notify(err.message || "Could not update user.", "error");
+                  throw err;
+                }
               }}
               onToggleUserStatus={(id) => {
                 onToggleUserStatus(id);
                 notify("User status updated.", "info");
+              }}
+              onResetUserPassword={async (id, newPassword, name) => {
+                await onResetUserPassword(id, newPassword);
+                notify(`Password updated for ${name}.`);
               }}
             />
           ) : user.role === "Admin" && activeNav === "Teams" ? (
@@ -648,6 +669,10 @@ export default function Dashboard({
                 notify("Task moved to In Progress.");
               }}
               onOpenSubmitModal={() => setSubmitModalTaskId(selectedTask.id)}
+              onQuerySent={() => {
+                notify("Query sent to your manager.");
+                onSyncWorkspace?.();
+              }}
             />
           ) : user.role === "Employee" && activeNav === "My Tasks" ? (
             <EmployeeMyTasks
@@ -692,6 +717,15 @@ export default function Dashboard({
             />
           ) : user.role === "Manager" && activeNav === "Review History" ? (
             <ManagerReviewHistory tasks={visibleTasks} />
+          ) : user.role === "Manager" && activeNav === "Queries" ? (
+            <ManagerQueriesView
+              queries={queries}
+              projects={scopedProjects}
+              onReply={async (id, reply) => {
+                await onReplyQuery(id, reply);
+                notify("Reply sent to employee.");
+              }}
+            />
           ) : user.role === "Manager" && activeNav === "Team" ? (
             <ManagerTeam
               employees={employees}

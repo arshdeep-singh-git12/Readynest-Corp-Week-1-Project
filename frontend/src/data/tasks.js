@@ -59,7 +59,7 @@ export const ROLE_CONFIG = {
   Admin: {
     subtitle: "Organization-wide users, teams, projects, and reports.",
     navItems: [
-      { label: "Overview", icon: "grid" },
+      { label: "Dashboard", icon: "grid" },
       { label: "Users & Roles", icon: "users" },
       { label: "Teams", icon: "layers" },
       { label: "All Projects", icon: "folder" },
@@ -74,10 +74,11 @@ export const ROLE_CONFIG = {
   Manager: {
     subtitle: "Manage your projects, assign tasks, review work, and track team progress.",
     navItems: [
-      { label: "Overview", icon: "grid" },
+      { label: "Dashboard", icon: "grid" },
       { label: "Projects", icon: "folder" },
       { label: "Pending Reviews", icon: "inbox", badgeKey: "pendingReviews" },
       { label: "Review History", icon: "check" },
+      { label: "Queries", icon: "message", badgeKey: "openQueries" },
       { label: "Team", icon: "users" },
       { label: "Reports", icon: "doc" },
       { label: "Activity Log", icon: "activity" },
@@ -90,7 +91,7 @@ export const ROLE_CONFIG = {
   Employee: {
     subtitle: "A focused view of your assigned tasks, submissions, and feedback.",
     navItems: [
-      { label: "Overview", icon: "grid" },
+      { label: "Dashboard", icon: "grid" },
       { label: "My Tasks", icon: "check" },
       { label: "Submission History", icon: "doc" },
       { label: "Team", icon: "users" },

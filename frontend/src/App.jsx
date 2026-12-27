@@ -74,6 +74,7 @@ export default function App() {
   const [users, setUsers] = useState(() => initialCache.users || []);
   const [teams, setTeams] = useState(() => initialCache.teams || []);
   const [projects, setProjects] = useState(() => initialCache.projects || []);
+  const [queries, setQueries] = useState(() => initialCache.queries || []);
 
   useEffect(() => {
     try {
@@ -98,6 +99,7 @@ export default function App() {
             users,
             teams,
             projects,
+            queries,
           })
         );
       } else {
@@ -107,7 +109,7 @@ export default function App() {
     } catch {
       // Ignore storage errors
     }
-  }, [user, tasks, employees, activities, notifications, users, teams, projects]);
+  }, [user, tasks, employees, activities, notifications, users, teams, projects, queries]);
 
   useEffect(() => {
     try {
@@ -140,18 +142,20 @@ export default function App() {
       setActivities(actList);
       setNotifications(notifList);
     } else if (authUser.role === "Manager") {
-      const [pList, taskList, empList, actList, notifList] = await Promise.all([
+      const [pList, taskList, empList, actList, notifList, queryList] = await Promise.all([
         managerApi.getProjects(),
         managerApi.getTasks(),
         managerApi.getTeam(),
         managerApi.getActivities(),
         notifPromise,
+        managerApi.getQueries().catch(() => []),
       ]);
       setProjects(pList);
       setTasks(taskList);
       setEmployees(empList);
       setActivities(actList);
       setNotifications(notifList);
+      setQueries(queryList);
     } else {
       const [taskList, teamList, actList, notifList] = await Promise.all([
         employeeApi.getTasks(),
@@ -358,7 +362,9 @@ export default function App() {
   const handleAddUser = async (data) => {
     const created = await adminApi.createUser(data);
     setUsers((prev) => [created, ...prev]);
+    setTeams(await adminApi.getTeams());
     await refreshActivities();
+    broadcastSync();
   };
 
   const handleUpdateUser = async (userId, updates) => {
@@ -371,11 +377,19 @@ export default function App() {
       designation: updates.designation ?? current.designation,
     });
     setUsers((prev) => prev.map((u) => (u.id === userId ? updated : u)));
+    setTeams(await adminApi.getTeams());
+    broadcastSync();
   };
 
   const handleToggleUserStatus = async (userId) => {
     const updated = await adminApi.toggleUserStatus(userId);
     setUsers((prev) => prev.map((u) => (u.id === userId ? updated : u)));
+  };
+
+  const handleResetUserPassword = async (userId, newPassword) => {
+    await adminApi.resetUserPassword(userId, newPassword);
+    await refreshActivities();
+    broadcastSync();
   };
 
   const handleCreateTeam = async (data) => {
@@ -414,6 +428,13 @@ export default function App() {
     broadcastSync();
   };
 
+  const handleReplyQuery = async (queryId, reply) => {
+    const updated = await managerApi.replyQuery(queryId, reply);
+    setQueries((prev) => prev.map((q) => (q.id === queryId ? updated : q)));
+    await refreshActivities();
+    broadcastSync();
+  };
+
   const handleMarkNotificationsRead = async () => {
     await notificationsApi.markAllRead().catch(() => {});
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
@@ -430,6 +451,7 @@ export default function App() {
         projects={projects}
         activities={activities}
         notifications={notifications}
+        queries={queries}
         onMarkNotificationsRead={handleMarkNotificationsRead}
         onUpdateProfile={handleUpdateProfile}
         onStartWork={handleStartWork}
@@ -443,10 +465,13 @@ export default function App() {
         onAddUser={handleAddUser}
         onUpdateUser={handleUpdateUser}
         onToggleUserStatus={handleToggleUserStatus}
+        onResetUserPassword={handleResetUserPassword}
         onCreateTeam={handleCreateTeam}
         onUpdateTeam={handleUpdateTeam}
         onSaveProject={handleSaveProject}
         onCompleteProject={handleCompleteProject}
+        onReplyQuery={handleReplyQuery}
+        onSyncWorkspace={broadcastSync}
         onLogout={handleLogout}
         theme={theme}
         onToggleTheme={toggleTheme}

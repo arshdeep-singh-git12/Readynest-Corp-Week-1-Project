@@ -60,6 +60,7 @@ public class AdminService {
         u.setStatus("Active");
         u.setJoinedDate(LocalDate.now());
         User saved = userRepo.save(u);
+        syncUserTeamMembership(saved, saved.getTeamName());
         activityService.log("team", "Admin", saved.getName(), "Added " + saved.getRole().getDisplayName() + " user");
         return DtoMapper.toUserDto(saved);
     }
@@ -84,7 +85,37 @@ public class AdminService {
         }
         if (req.team() != null) u.setTeamName(req.team().trim());
         if (req.designation() != null) u.setDesignation(req.designation().trim());
-        return DtoMapper.toUserDto(userRepo.save(u));
+        User saved = userRepo.save(u);
+        if (req.team() != null) {
+            syncUserTeamMembership(saved, saved.getTeamName());
+        }
+        return DtoMapper.toUserDto(saved);
+    }
+
+    private void syncUserTeamMembership(User user, String teamName) {
+        if (teamName == null || teamName.isBlank()) {
+            return;
+        }
+        for (Team existing : teamRepo.findAll()) {
+            boolean wasMember = existing.getMembers().removeIf(m -> m.getId().equals(user.getId()));
+            if (wasMember) {
+                teamRepo.save(existing);
+            }
+        }
+        teamRepo.findByNameIgnoreCase(teamName.trim()).ifPresent(targetTeam -> {
+            if (user.getRole() == Role.EMPLOYEE) {
+                boolean alreadyMember = targetTeam.getMembers().stream()
+                        .anyMatch(m -> m.getId().equals(user.getId()));
+                if (!alreadyMember) {
+                    targetTeam.getMembers().add(user);
+                    teamRepo.save(targetTeam);
+                }
+                if (targetTeam.getManager() != null) {
+                    user.setManagerId(targetTeam.getManager().getId());
+                    userRepo.save(user);
+                }
+            }
+        });
     }
 
     @Transactional
@@ -98,6 +129,23 @@ public class AdminService {
         u.setStatus(nextStatus);
         User saved = userRepo.save(u);
         activityService.log("team", "Admin", saved.getName(), "Changed user status to " + nextStatus);
+        return DtoMapper.toUserDto(saved);
+    }
+
+    @Transactional
+    public UserDto resetUserPassword(Long id, String newPassword) {
+        User u = userRepo.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User not found."));
+        if (u.getRole() == Role.ADMIN) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Emergency password reset is restricted to Employee and Manager accounts.");
+        }
+        u.setPassword(passwordEncoder.encode(newPassword));
+        User saved = userRepo.save(u);
+        activityService.log("team", "Admin", saved.getName(), "Reset account password (emergency)");
+        activityService.notifyUser(saved.getId(), "team",
+                "Password Updated",
+                "An Administrator updated your password. Please sign in with your new password.");
         return DtoMapper.toUserDto(saved);
     }
 

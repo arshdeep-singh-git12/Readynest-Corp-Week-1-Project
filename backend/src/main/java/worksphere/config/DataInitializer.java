@@ -82,79 +82,51 @@ public class DataInitializer implements CommandLineRunner {
 
         String defaultPw = passwordEncoder.encode("Password@123");
 
-        User admin = createUser("Vikram Malhotra", "VM", "admin@worksphere.io", defaultPw, Role.ADMIN, "Platform Admin", "Governance,Security", "Platform Admin", "Active", null);
-        User priya = createUser("Priya Sharma", "PS", "manager@worksphere.io", defaultPw, Role.MANAGER, "Engineering Manager", "Agile,React,Architecture", "WorkSphere UI", "Active", null);
-        User meera = createUser("Meera Nair", "MN", "meera.nair@worksphere.io", defaultPw, Role.MANAGER, "Backend Lead", "Java,Spring Boot,MySQL", "Backend Core", "Active", null);
+        User admin = createUser("Arshdeep Singh", "AS", "admin@worksphere.io", defaultPw, Role.ADMIN, "Platform Admin", "Governance,Architecture,Security", "Platform Admin", "Active", null);
+        User daman = createUser("Daman", "DA", "daman@worksphere.io", defaultPw, Role.MANAGER, "Frontend & Security Lead", "React,UI/UX,Auth", "Frontend Team", "Active", null);
+        User amit = createUser("Amit", "AM", "amit@worksphere.io", defaultPw, Role.MANAGER, "Backend Lead", "Java,Spring Boot,PostgreSQL", "Backend Team", "Active", null);
 
-        User arshdeep = createUser("Arshdeep Singh", "AS", "employee@worksphere.io", defaultPw, Role.EMPLOYEE, "Full Stack Developer", "React,Spring Boot,MySQL", "WorkSphere UI", "Active", priya.getId());
-        User aarav = createUser("Aarav Mehta", "AM", "aarav.mehta@worksphere.io", defaultPw, Role.EMPLOYEE, "UI/UX Engineer", "Figma,React,Accessibility", "WorkSphere UI", "Active", priya.getId());
-        User rohan = createUser("Rohan Verma", "RV", "rohan.verma@worksphere.io", defaultPw, Role.EMPLOYEE, "QA Engineer", "Postman,Playwright,API Testing", "Backend Core", "Active", meera.getId());
-        User sneha = createUser("Sneha Kapoor", "SK", "sneha.kapoor@worksphere.io", defaultPw, Role.EMPLOYEE, "Backend Developer", "Java,Spring Security,MySQL", "Security & Roles", "On Leave", priya.getId());
-        createUser("Kabir Joshi", "KJ", "kabir.joshi@worksphere.io", defaultPw, Role.EMPLOYEE, "Frontend Developer", "React,TypeScript,CSS", "General", "Active", null);
-        createUser("Ananya Rao", "AR", "ananya.rao@worksphere.io", defaultPw, Role.EMPLOYEE, "DevOps Engineer", "Docker,GitHub Actions,Vercel", "General", "Active", null);
+        User bipan = createUser("Bipan", "BI", "bipan@worksphere.io", defaultPw, Role.EMPLOYEE, "Frontend Developer", "React,CSS,Vite", "Frontend Team", "Active", daman.getId());
+        User antariksh = createUser("Antariksh", "AN", "antariksh@worksphere.io", defaultPw, Role.EMPLOYEE, "Backend Engineer", "Java,Spring Boot,PostgreSQL", "Backend Team", "Active", amit.getId());
 
-        Team uiTeam = createTeam("WorkSphere UI", "Frontend & Design System", priya, List.of(aarav, arshdeep));
-        Team coreTeam = createTeam("Backend Core", "Spring Boot REST APIs & Database", meera, List.of(arshdeep, rohan));
-        Team secTeam = createTeam("Security & Roles", "Authentication & Role Guards", priya, List.of(sneha));
+        Team frontendTeam = createTeam("Frontend Team", "UI/UX & Responsive Web Portals", daman, List.of(bipan));
+        Team backendTeam = createTeam("Backend Team", "Spring Boot REST APIs & PostgreSQL", amit, List.of(antariksh));
+        Team securityTeam = createTeam("Security Team", "JWT Authentication & Role Guards", daman, List.of(bipan));
 
-        Project prjUi = createProject("WorkSphere UI", "Responsive enterprise frontend with role-based dashboards and Kanban.", uiTeam, priya, LocalDate.now().plusDays(14));
-        Project prjCore = createProject("Backend Core", "Spring Boot REST API, JPA entities, and MySQL database schema.", coreTeam, meera, LocalDate.now().plusDays(20));
-        Project prjSec = createProject("Security & Roles", "Role-based access control for Admin, Manager, and Employee portals.", secTeam, priya, LocalDate.now().plusDays(25));
+        Project prjOnboarding = createProject("Customer Onboarding Portal", "Responsive login, registration, and role-based workspace onboarding.", frontendTeam, daman, LocalDate.now().plusDays(14));
+        Project prjCore = createProject("Core API & Database", "Spring Boot REST endpoints and Supabase PostgreSQL persistence.", backendTeam, amit, LocalDate.now().plusDays(20));
+        Project prjAuth = createProject("Auth & Access Guard", "Stateless JWT authentication and role-scoped authorization rules.", securityTeam, daman, LocalDate.now().plusDays(25));
 
-        createTask("Design the onboarding & login flow",
-                "Make the first five minutes feel effortless across desktop and mobile viewports with accessible validation.",
-                "Design", "TODO", "High", prjUi, arshdeep, priya, LocalDate.now().plusDays(4), null, null);
-
-        createTask("Build the Task REST API",
-                "Create Spring Boot controller with GET and POST /api/tasks endpoints, proper status codes, and Postman verification.",
-                "Engineering", "IN_PROGRESS", "High", prjCore, arshdeep, meera, LocalDate.now().plusDays(3), null, null);
-
-        TaskSubmission docSub = new TaskSubmission();
-        docSub.setWorkDescription("Completed OpenAPI summary and Postman collection for GET /api/tasks and POST /api/tasks.");
-        docSub.setGithubUrl("https://github.com/arshdeep-singh-git12/Readynest-Corp-Week-1-Project");
-        docSub.setLiveUrl("https://worksphere-docs-demo.vercel.app");
-        docSub.setComments("Ready for review.");
-        docSub.setFilesMetadata("[{\"name\":\"api-endpoints-v1.pdf\",\"size\":\"420 KB\",\"type\":\"application/pdf\"}]");
-        docSub.setSubmittedAt(LocalDate.now());
-        createTask("Write API documentation",
-                "Document request/response payloads, error codes, and example curl snippets for all task endpoints.",
-                "Documentation", "SUBMITTED", "Medium", prjUi, arshdeep, priya, LocalDate.now().plusDays(2), docSub, null);
+        createTask("Build Login & Registration UI",
+                "Implement responsive login and registration screens with client-side validation and theme support.",
+                "Frontend", "IN_PROGRESS", "High", prjOnboarding, bipan, daman, LocalDate.now().plusDays(3), null, null);
 
         TaskSubmission roleSub = new TaskSubmission();
-        roleSub.setWorkDescription("Implemented role-based navigation and dashboard separation for Admin, Manager, and Employee.");
+        roleSub.setWorkDescription("Configured role-based route protection for Admin, Manager, and Employee portals.");
         roleSub.setGithubUrl("https://github.com/arshdeep-singh-git12/Readynest-Corp-Week-1-Project");
-        roleSub.setComments("Initial role configuration submitted.");
-        roleSub.setFilesMetadata("[{\"name\":\"role-access-notes.md\",\"size\":\"18 KB\",\"type\":\"text/markdown\"}]");
-        roleSub.setSubmittedAt(LocalDate.now().minusDays(2));
-        createTask("Configure role access rules",
-                "Define permission boundaries for Admin, Manager, and Employee views and verify route guards.",
-                "Product", "CHANGES_REQUESTED", "High", prjSec, arshdeep, priya, LocalDate.now().minusDays(1), roleSub,
-                "Please add a guard preventing Employees from approving their own tasks.");
+        roleSub.setComments("Ready for manager review.");
+        roleSub.setSubmittedAt(LocalDate.now());
+        createTask("Design Role Access Matrix",
+                "Verify permission boundaries across Admin, Manager, and Employee endpoints.",
+                "Security", "SUBMITTED", "High", prjAuth, bipan, daman, LocalDate.now().plusDays(2), roleSub, null);
 
-        TaskSubmission erSub = new TaskSubmission();
-        erSub.setWorkDescription("Created full ER diagram covering users, roles, teams, projects, and task submissions.");
-        erSub.setFilesMetadata("[{\"name\":\"worksphere-er-diagram.png\",\"size\":\"680 KB\",\"type\":\"image/png\"}]");
-        erSub.setSubmittedAt(LocalDate.now().minusDays(3));
-        createTask("Finalize database ER diagram",
-                "Model users, roles, projects, teams, and tasks relationships with foreign keys and constraints.",
-                "Engineering", "COMPLETED", "Medium", prjCore, arshdeep, meera, LocalDate.now().minusDays(2), erSub,
-                "Clean normalization and clear foreign key relationships. Approved!");
+        createTask("Implement REST APIs & PostgreSQL Schema",
+                "Build Spring Data JPA entities and REST controllers connected to Supabase PostgreSQL.",
+                "Backend", "TODO", "High", prjCore, antariksh, amit, LocalDate.now().plusDays(5), null, null);
 
-        TaskSubmission a11ySub = new TaskSubmission();
-        a11ySub.setWorkDescription("Audited mobile screens at 375px and 414px widths; verified 44px touch targets and focus rings.");
-        a11ySub.setSubmittedAt(LocalDate.now());
-        createTask("Review mobile prototype accessibility",
-                "Check keyboard navigation, contrast ratios, and touch targets across mobile breakpoints.",
-                "Research", "IN_REVIEW", "Low", prjUi, aarav, priya, LocalDate.now().plusDays(5), a11ySub, null);
-
-        createTask("Create Postman test suite for /api/tasks",
-                "Add automated status code and schema assertions for GET and POST endpoints.",
-                "Engineering", "IN_PROGRESS", "Medium", prjCore, rohan, meera, LocalDate.now().minusDays(2), null, null);
+        TaskSubmission dbSub = new TaskSubmission();
+        dbSub.setWorkDescription("Configured BCrypt password hashing and stateless JWT token verification.");
+        dbSub.setGithubUrl("https://github.com/arshdeep-singh-git12/Readynest-Corp-Week-1-Project");
+        dbSub.setSubmittedAt(LocalDate.now().minusDays(1));
+        createTask("Configure JWT & BCrypt Security",
+                "Set up stateless JWT authentication filter and password encoding.",
+                "Security", "COMPLETED", "Medium", prjCore, antariksh, amit, LocalDate.now().minusDays(1), dbSub,
+                "Verified token validation and role guards. Approved!");
 
         activityRepo.saveAll(List.of(
-                new ActivityLog("team", admin.getName(), "WorkSphere", "Initialized organization workspaces", "Today · 09:00 AM"),
-                new ActivityLog("submitted", arshdeep.getName(), "Write API documentation", "Submitted work for manager review", "Today · 10:30 AM"),
-                new ActivityLog("changes", priya.getName(), "Configure role access rules", "Requested changes for Arshdeep Singh", "Yesterday · 04:15 PM")
+                new ActivityLog("team", admin.getName(), "WorkSphere", "Initialized organization teams and projects", "Today · 09:00 AM"),
+                new ActivityLog("submitted", bipan.getName(), "Design Role Access Matrix", "Submitted work for manager review", "Today · 10:30 AM"),
+                new ActivityLog("approved", amit.getName(), "Configure JWT & BCrypt Security", "Approved submission by Antariksh", "Yesterday · 05:00 PM")
         ));
     }
 

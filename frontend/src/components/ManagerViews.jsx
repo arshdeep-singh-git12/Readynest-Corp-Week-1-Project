@@ -1,14 +1,8 @@
 import { useEffect, useState } from "react";
 import { formatDateLabel, STATUS_META, TASK_STATUS } from "../data/tasks";
-import { getToken } from "../services/api";
+import { buildAuthFileUrl } from "../services/api";
 import StatusBadge from "./StatusBadge";
 import "./ReviewViews.css";
-
-function authFileUrl(url) {
-  if (!url) return "";
-  const token = getToken();
-  return token ? `${url}?token=${encodeURIComponent(token)}` : url;
-}
 
 export function ManagerPendingReviews({ tasks, onViewSubmission }) {
   const [projectFilter, setProjectFilter] = useState("ALL");
@@ -303,7 +297,7 @@ export function ManagerReviewDetail({
                           </button>
                           {file.url && (
                             <a
-                              href={authFileUrl(file.url)}
+                              href={buildAuthFileUrl(file.url)}
                               download={file.name}
                               className="ws-file-btn"
                             >
@@ -354,7 +348,7 @@ export function ManagerReviewDetail({
               previewFile.type?.startsWith("image/") &&
               !previewError ? (
                 <img
-                  src={authFileUrl(previewFile.url)}
+                  src={buildAuthFileUrl(previewFile.url)}
                   alt={previewFile.name}
                   className="ws-preview-img"
                   onError={() => setPreviewError(true)}
@@ -366,7 +360,7 @@ export function ManagerReviewDetail({
                     {previewFile.size}).
                   </p>
                   <a
-                    href={authFileUrl(previewFile.url)}
+                    href={buildAuthFileUrl(previewFile.url)}
                     target="_blank"
                     rel="noreferrer"
                     className="ws-ext-link"

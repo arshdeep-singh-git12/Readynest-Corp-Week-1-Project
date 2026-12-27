@@ -66,6 +66,11 @@ function NavIcon({ name }) {
         <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
       </svg>
     ),
+    message: (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      </svg>
+    ),
     settings: (
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <circle cx="12" cy="12" r="3" />
@@ -87,6 +92,7 @@ export default function Sidebar({
   user,
   pendingCount = 0,
   unreadNotifCount = 0,
+  openQueriesCount = 0,
   onLogout,
   isOpen,
   onClose,
@@ -143,6 +149,11 @@ export default function Sidebar({
                 {item.badgeKey === "unreadNotifications" && unreadNotifCount > 0 && (
                   <span className="sidebar-badge" aria-label={`${unreadNotifCount} unread notifications`}>
                     {unreadNotifCount}
+                  </span>
+                )}
+                {item.badgeKey === "openQueries" && openQueriesCount > 0 && (
+                  <span className="sidebar-badge" aria-label={`${openQueriesCount} open queries`}>
+                    {openQueriesCount}
                   </span>
                 )}
               </button>

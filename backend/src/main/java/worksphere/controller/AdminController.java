@@ -45,6 +45,11 @@ public class AdminController {
         return adminService.toggleUserStatus(id);
     }
 
+    @PostMapping("/users/{id}/reset-password")
+    public UserDto resetUserPassword(@PathVariable Long id, @Valid @RequestBody ResetPasswordRequest req) {
+        return adminService.resetUserPassword(id, req.newPassword());
+    }
+
     @GetMapping("/teams")
     public List<TeamDto> getTeams() {
         return adminService.getAllTeams();

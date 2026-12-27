@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getToken } from "../services/api";
+import { buildAuthFileUrl } from "../services/api";
 import avatarBlazergirl from "../assets/avatars/avatar-blazergirl.png";
 import avatarNavyguy from "../assets/avatars/avatar-navyguy.png";
 import avatarSuitbeard from "../assets/avatars/avatar-suitbeard.png";
@@ -16,13 +16,6 @@ const CHAR_IMAGES = {
   "char:teal": avatarTeal,
   "char:sardar": avatarSardar,
 };
-
-function buildAuthImgUrl(url) {
-  if (!url) return "";
-  if (url.startsWith("blob:") || url.startsWith("data:")) return url;
-  const token = getToken();
-  return token ? `${url}?token=${encodeURIComponent(token)}` : url;
-}
 
 export default function Avatar({ user, avatarUrlOverride, size = "md" }) {
   const [imgFailed, setImgFailed] = useState(false);
@@ -50,7 +43,7 @@ export default function Avatar({ user, avatarUrlOverride, size = "md" }) {
         />
       ) : isImage ? (
         <img
-          src={buildAuthImgUrl(rawAvatar)}
+          src={buildAuthFileUrl(rawAvatar)}
           alt={`${user?.name || "User"} avatar`}
           className="ws-avatar__img"
           onError={() => setImgFailed(true)}
